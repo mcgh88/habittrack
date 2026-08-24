@@ -17,11 +17,8 @@
   --surface: #16213e;
   --surface2: #0f3460;
   --accent: #e94560;
-  --accent2: #ff6b6b;
   --green: #4ecca3;
-  --green-dim: #2d8a6e;
   --yellow: #f0c040;
-  --purple: #9b59b6;
   --text: #eaeaea;
   --text-dim: #8892a4;
   --text-faint: #555e70;
@@ -51,36 +48,24 @@ html, body {
 .tab-btn.active { color: var(--accent); }
 .tab-btn svg { width: 20px; height: 20px; }
 
-/* ---- MODE SWITCH (mark / edit) ---- */
-.mode-switch {
-  position: fixed; top: 0; left: 0; right: 0; height: 52px;
-  background: var(--bg); border-bottom: 1px solid rgba(255,255,255,0.06);
-  z-index: 90; display: none; align-items: center; gap: 6px; padding: 8px 16px;
-}
-.mode-switch.show { display: flex; }
-.mode-btn {
-  flex: 1; padding: 8px 0; border: 1px solid var(--text-faint);
-  background: none; color: var(--text-dim);
-  font-family: var(--mono); font-size: 12px; font-weight: 600;
-  border-radius: 8px; cursor: pointer; transition: background 0.15s, color 0.15s, border-color 0.15s;
-}
-.mode-btn[data-mode="mark"].active { background: var(--accent); color: #fff; border-color: var(--accent); }
-.mode-btn[data-mode="edit"].active { background: var(--purple); color: #fff; border-color: var(--purple); }
-
 /* ---- PANELS ---- */
 .panel {
   position: absolute; top: 0; left: 0; right: 0; bottom: 60px;
-  padding: 20px 16px 20px; overflow-y: auto; overflow-x: hidden;
+  padding: 20px 16px; overflow-y: auto; overflow-x: hidden;
   display: none; -webkit-overflow-scrolling: touch;
 }
-#panel-day, #panel-habits { top: 52px; padding-top: 14px; }
 .panel.active { display: block; }
 .panel-header {
   font-family: var(--mono); font-size: 22px; font-weight: 700;
   margin-bottom: 20px; color: var(--text); letter-spacing: -0.5px;
 }
+.panel-header-row {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 20px; gap: 10px;
+}
+.panel-header-row .panel-header { margin-bottom: 0; }
 
-/* ---- DAY PANEL ---- */
+/* ---- DAY: DATE NAV ---- */
 .date-nav { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
 .date-nav button {
   background: var(--surface2); border: none; color: var(--text);
@@ -92,28 +77,24 @@ html, body {
 .date-nav .date-label { font-family: var(--mono); font-size: 16px; font-weight: 600; cursor: pointer; }
 .date-nav .date-label.today-highlight { color: var(--accent); }
 
-/* Score area with tentative/final */
+/* ---- DAY: SCORE ---- */
 .score-area { margin-bottom: 16px; }
 .score-summary {
   display: flex; justify-content: center; align-items: center;
   background: var(--surface); border-radius: var(--radius);
   padding: 14px 16px; flex-direction: column; gap: 4px;
 }
-.score-summary .score-value { font-family: var(--mono); font-size: 32px; font-weight: 700; }
+.score-summary .score-value { font-family: var(--mono); font-size: 42px; font-weight: 700; line-height: 1.05; }
 .score-summary .score-label { font-size: 13px; color: var(--text-dim); }
-.score-dual {
-  display: flex; gap: 8px; margin-bottom: 0;
-}
-.score-dual .score-summary { flex: 1; padding: 14px 10px; }
-.score-dual .score-value { font-size: 28px; }
-.score-bar-wrap { height: 6px; background: var(--surface); border-radius: 3px; margin-bottom: 20px; overflow: hidden; margin-top: 10px; }
-.score-bar { height: 100%; border-radius: 3px; transition: width 0.4s ease, background 0.4s ease; background: var(--green); }
+.score-bar-wrap { height: 6px; background: var(--surface); border-radius: 3px; overflow: hidden; margin-top: 10px; }
+.score-bar { height: 100%; border-radius: 3px; transition: width 0.4s ease, background 0.4s ease; }
+
+/* ---- DAY: LIST ---- */
 .habit-list { margin-bottom: 16px; }
 .habit-item {
   display: flex; justify-content: space-between; align-items: center;
   padding: 12px; background: var(--surface);
   border-radius: 8px; margin-bottom: 6px; font-size: 14px;
-  transition: background 0.2s;
 }
 .habit-item .habit-name { flex: 1; margin-right: 8px; word-break: break-word; font-family: var(--mono); font-size: 13px; }
 .habit-item .habit-buttons { display: flex; gap: 4px; }
@@ -127,43 +108,26 @@ html, body {
 .mark-btn.selected-f { background: var(--accent); color: white; border-color: var(--accent); }
 .mark-btn.selected-na { background: var(--surface2); color: var(--text); border-color: var(--text-dim); }
 
-/* ---- ALL-TRACKS DASHBOARD ---- */
-.all-dashboard { display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px; }
-.track-summary-card {
-  border-radius: var(--radius);
-  padding: 14px 16px; display: flex; justify-content: space-between;
-  align-items: center; cursor: pointer; transition: opacity 0.15s;
+/* Headers are labels. They carry no score and take no marks. */
+.section-header {
+  font-family: var(--mono); font-size: 13px; font-weight: 700;
+  letter-spacing: 0.5px; color: var(--text);
+  padding-bottom: 6px; margin: 22px 0 10px;
+  border-bottom: 1px solid rgba(255,255,255,0.18);
 }
-.track-summary-card:active { opacity: 0.85; }
-.track-summary-card .track-card-name { font-family: var(--mono); font-size: 14px; font-weight: 700; }
-.track-summary-card .track-card-score { font-family: var(--mono); font-size: 22px; font-weight: 700; }
-.track-summary-card .track-card-detail { font-size: 11px; margin-top: 2px; opacity: 0.7; }
-.track-summary-card .track-card-status {
-  font-size: 10px; font-family: var(--mono); margin-top: 3px;
-  padding: 2px 6px; border-radius: 4px; display: inline-block; opacity: 0.7;
-}
-/* Light-on-dark text cards */
-.track-summary-card.tc-light .track-card-status { background: rgba(255,255,255,0.15); }
-/* Dark-on-light text cards */
-.track-summary-card.tc-dark .track-card-status { background: rgba(0,0,0,0.1); }
-/* Partial — vibrant so it stands out as the thing to finish */
-.track-summary-card .track-card-status.partial { background: var(--yellow); color: var(--bg); opacity: 1; font-weight: 700; }
+.section-header:first-child { margin-top: 0; }
 
-/* ---- DAY TOTAL (always prominent: live, yesterday, or locked) ---- */
-.score-summary .score-value.day-total { font-size: 42px; line-height: 1.05; }
-
-/* ---- LOCKED DAY ---- */
-/* Locked days go quiet: the total keeps its colour, the per-track breakdown
-   drops to a plain grey text list with no cards and no fills. */
-.locked-list { margin-top: 18px; }
-.locked-line {
-  display: flex; justify-content: space-between; align-items: baseline; gap: 12px;
-  padding: 10px 2px; border-bottom: 1px solid rgba(255,255,255,0.05);
-  font-family: var(--mono); font-size: 13px; color: var(--text-dim);
+/* ---- DAY: NOTES READOUT ---- */
+.notes-readout {
+  background: var(--surface); border-radius: var(--radius);
+  padding: 14px 16px; margin-top: 24px;
+  font-family: var(--mono); font-size: 12px; line-height: 1.6;
+  color: var(--text-dim); white-space: pre-wrap;
 }
-.locked-line:last-child { border-bottom: none; }
-.locked-line .ll-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.locked-line .ll-score { font-weight: 600; flex-shrink: 0; }
+.notes-readout .notes-title {
+  font-size: 11px; font-weight: 700; letter-spacing: 0.5px;
+  color: var(--text-faint); margin-bottom: 8px;
+}
 
 /* ---- BUTTONS ---- */
 .btn {
@@ -172,97 +136,66 @@ html, body {
   cursor: pointer; transition: transform 0.1s, opacity 0.2s;
 }
 .btn:active { transform: scale(0.97); }
-.btn-accent { background: var(--accent); color: white; }
 .btn-green { background: var(--green); color: var(--bg); }
 .btn-outline { background: none; border: 1px solid var(--text-faint); color: var(--text); }
 .btn-sm { padding: 8px 14px; font-size: 12px; }
 .btn-block { width: 100%; }
 .btn-danger { background: rgba(233,69,96,0.15); color: var(--accent); border: 1px solid var(--accent); }
-.btn:disabled { opacity: 0.4; cursor: default; }
-.no-habits-msg { text-align: center; padding: 40px 20px; color: var(--text-dim); font-size: 14px; }
 
-/* ---- HABITS EDIT ---- */
-.habit-edit-item {
+/* ---- HABITS: ADD CONTROLS ---- */
+.add-block { margin-bottom: 20px; }
+.add-block input {
+  width: 100%; background: var(--bg); border: 1px solid var(--text-faint);
+  color: var(--text); font-family: var(--mono); font-size: 13px;
+  padding: 11px 12px; border-radius: 8px; outline: none; margin-bottom: 8px;
+}
+.add-block input:focus { border-color: var(--accent); }
+.add-block input::placeholder { color: var(--text-faint); }
+.add-buttons { display: flex; gap: 8px; }
+.add-buttons .btn { flex: 1; }
+
+/* ---- HABITS: EDIT LIST ---- */
+.edit-item {
   background: var(--surface); border-radius: var(--radius);
   padding: 12px; margin-bottom: 8px;
-  display: flex; align-items: center; gap: 8px;
-  transition: transform 0.15s, box-shadow 0.15s; position: relative;
+  display: flex; align-items: center; gap: 8px; position: relative;
 }
+.edit-item.is-header { background: none; padding: 14px 12px 8px; margin-bottom: 4px; border-bottom: 1px solid rgba(255,255,255,0.18); border-radius: 0; }
 .drag-handle {
   cursor: grab; color: var(--text-faint); padding: 4px 2px;
   display: flex; align-items: center; touch-action: none; flex-shrink: 0;
 }
-.drag-handle:active { cursor: grabbing; }
 .drag-handle svg { width: 16px; height: 16px; }
-.habit-edit-item input[type="text"] {
+.edit-item input[type="text"] {
   flex: 1; background: var(--bg); border: 1px solid var(--text-faint);
   color: var(--text); font-family: var(--mono); font-size: 13px;
   padding: 8px 10px; border-radius: 8px; outline: none; min-width: 0;
 }
-.habit-edit-item input[type="text"]:focus { border-color: var(--accent); }
-.habit-edit-item .delete-habit-btn {
+.edit-item input[type="text"]:focus { border-color: var(--accent); }
+.edit-item.is-header input[type="text"] {
+  background: none; border-color: transparent;
+  font-weight: 700; letter-spacing: 0.5px; padding-left: 2px;
+}
+.edit-item.is-header input[type="text"]:focus { border-color: var(--accent); background: var(--bg); padding-left: 10px; }
+.edit-item .delete-btn {
   background: none; border: none; color: var(--text-faint);
   font-size: 18px; cursor: pointer; padding: 4px 8px; flex-shrink: 0;
 }
-.habit-edit-item .delete-habit-btn:hover { color: var(--accent); }
 
-/* ---- TRACKS LIST (colored cards like TaskTrack) ---- */
-.track-edit-item {
-  border-radius: var(--radius);
-  padding: 14px 16px; margin-bottom: 8px;
-  display: flex; align-items: center; gap: 10px;
-  cursor: pointer; transition: opacity 0.15s; position: relative;
+/* ---- HABITS: NOTES ---- */
+.notes-edit { margin-top: 24px; }
+.notes-edit label {
+  font-family: var(--mono); font-size: 12px; color: var(--text-dim);
+  display: block; margin-bottom: 6px;
 }
-.track-edit-item:active { opacity: 0.85; }
-.track-edit-item .delete-track-btn {
-  background: none; border: none;
-  font-size: 18px; cursor: pointer; padding: 4px 8px; flex-shrink: 0;
-  opacity: 0.6;
+.notes-edit textarea {
+  width: 100%; min-height: 90px; background: var(--bg);
+  border: 1px solid var(--text-faint); border-radius: 8px;
+  color: var(--text); font-family: var(--mono); font-size: 12px;
+  padding: 10px; outline: none; resize: vertical; line-height: 1.6;
 }
-.track-edit-item .delete-track-btn:hover { opacity: 1; }
-.track-habit-count { font-family: var(--mono); font-size: 11px; white-space: nowrap; opacity: 0.7; }
-
-/* ---- COLOR PICKER (for tracks) ---- */
-.color-popup {
-  position: absolute; top: 100%; right: 0;
-  background: var(--surface2); border: 1px solid rgba(255,255,255,0.1);
-  border-radius: 10px; padding: 8px; display: none;
-  flex-wrap: wrap; gap: 6px; z-index: 60;
-  box-shadow: 0 8px 24px rgba(0,0,0,0.5);
-  width: 200px; justify-content: center;
-}
-.color-popup.show { display: flex; }
-.color-swatch {
-  width: 30px; height: 30px; border-radius: 50%;
-  border: 2px solid transparent; cursor: pointer;
-  transition: transform 0.1s, border-color 0.15s;
-}
-.color-swatch:hover { transform: scale(1.15); }
-.color-swatch.active { border-color: white; }
-
-/* ---- BOTTOM BAR (input + add) ---- */
-.bottom-bar {
-  position: fixed; bottom: 60px; left: 0; right: 0;
-  background: var(--surface); border-top: 1px solid rgba(255,255,255,0.06); flex-shrink: 0;
-  z-index: 50; display: none;
-}
-.bottom-bar.show { display: block; }
-.input-bar { display: flex; gap: 8px; padding: 12px 16px; }
-.input-bar input {
-  flex: 1; background: var(--bg); border: 1px solid var(--text-faint);
-  color: var(--text); font-family: var(--mono); font-size: 13px;
-  padding: 10px 12px; border-radius: 8px; outline: none; min-width: 0;
-}
-.input-bar input:focus { border-color: var(--accent); }
-.input-bar input::placeholder { color: var(--text-faint); }
-.add-btn {
-  width: 42px; height: 42px; border-radius: 8px;
-  background: var(--accent); border: none; color: white;
-  font-size: 22px; cursor: pointer; flex-shrink: 0;
-  display: flex; align-items: center; justify-content: center;
-  transition: transform 0.1s;
-}
-.add-btn:active { transform: scale(0.95); }
+.notes-edit textarea:focus { border-color: var(--accent); }
+.save-msg { text-align: center; padding: 8px; font-size: 12px; color: var(--text-dim); font-family: var(--mono); }
 
 /* ---- CALENDAR ---- */
 .range-label { font-family: var(--mono); font-size: 12px; color: var(--text-dim); text-align: center; margin-bottom: 12px; }
@@ -275,17 +208,17 @@ html, body {
   width: 36px; height: 36px; border-radius: 50%; font-size: 18px;
   cursor: pointer; display: flex; align-items: center; justify-content: center;
 }
-.cal-month-label { font-family: var(--mono); font-size: 16px; font-weight: 600; color: var(--text); }
+.cal-month-label { font-family: var(--mono); font-size: 16px; font-weight: 600; }
 .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-bottom: 16px; }
 .cal-header-cell { text-align: center; font-family: var(--mono); font-size: 11px; color: var(--text-faint); padding: 4px 0; font-weight: 600; }
 .cal-cell {
   height: 44px; max-height: 44px; overflow: hidden; border-radius: 8px;
   display: flex; flex-direction: column; align-items: center; justify-content: center;
-  font-family: var(--mono); font-size: 13px; font-weight: 600; position: relative; cursor: default;
+  font-family: var(--mono); font-size: 13px; font-weight: 600; cursor: default;
 }
 .cal-cell.empty { background: none; }
 .cal-cell.out-of-range { background: none; color: var(--text-faint); opacity: 0.3; }
-.cal-cell.missed { background: none; color: var(--text-dim); border: 1px solid rgba(255,255,255,0.06); }
+.cal-cell.unmarked { background: none; color: var(--text-dim); border: 1px solid rgba(255,255,255,0.06); }
 .cal-cell.future { background: rgba(255,255,255,0.02); color: var(--text-faint); border: 1px dashed rgba(255,255,255,0.06); }
 .cal-cell.scored { color: white; text-shadow: 0 1px 2px rgba(0,0,0,0.3); }
 .cal-cell.scored .cal-score { font-size: 9px; font-weight: 400; opacity: 0.85; margin-top: 1px; }
@@ -293,27 +226,32 @@ html, body {
 /* ---- SETTINGS ---- */
 .setting-group { background: var(--surface); border-radius: var(--radius); padding: 16px; margin-bottom: 12px; }
 .setting-group h3 { font-family: var(--mono); font-size: 14px; color: var(--text-dim); margin-bottom: 12px; }
-.setting-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+.setting-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; gap: 10px; }
 .setting-row:last-child { margin-bottom: 0; }
 .setting-row label { font-size: 14px; }
-.setting-row input, .setting-row select {
+.setting-row input {
   background: var(--bg); border: 1px solid var(--text-faint);
   color: var(--text); font-family: var(--mono); font-size: 14px;
-  padding: 8px 10px; border-radius: 8px; outline: none; width: 160px; text-align: right;
+  padding: 8px 10px; border-radius: 8px; outline: none; width: 150px; text-align: right;
 }
-.setting-row input:focus, .setting-row select:focus { border-color: var(--accent); }
+.setting-row input:focus { border-color: var(--accent); }
+.setting-note { font-size: 11px; color: var(--text-faint); margin-top: -4px; margin-bottom: 12px; font-family: var(--mono); line-height: 1.5; padding: 0 2px; }
+.help-list { font-size: 13px; color: var(--text-dim); line-height: 1.65; }
+.help-list li { margin-bottom: 10px; margin-left: 16px; }
+.help-list li:last-child { margin-bottom: 0; }
+.help-list strong { color: var(--text); font-weight: 600; }
+
 /* ---- MISC ---- */
+.empty-msg { text-align: center; padding: 40px 20px; color: var(--text-dim); font-size: 14px; line-height: 1.6; }
 .toast {
   position: fixed; bottom: 80px; left: 50%; transform: translateX(-50%);
   background: var(--surface2); color: var(--text); padding: 10px 20px;
-  border-radius: 20px; font-size: 13px; font-family: var(--sans);
-  opacity: 0; transition: opacity 0.3s; pointer-events: none; z-index: 200;
-  white-space: nowrap; max-width: 90%;
+  border-radius: 20px; font-size: 13px; opacity: 0; transition: opacity 0.3s;
+  pointer-events: none; z-index: 200; white-space: nowrap; max-width: 90%;
 }
 .toast.show { opacity: 1; }
 .modal-overlay {
-  position: fixed; top: 0; left: 0; right: 0; bottom: 0;
-  background: rgba(0,0,0,0.7); z-index: 300;
+  position: fixed; inset: 0; background: rgba(0,0,0,0.7); z-index: 300;
   display: none; align-items: center; justify-content: center; padding: 20px;
 }
 .modal-overlay.show { display: flex; }
@@ -324,24 +262,19 @@ html, body {
 .modal h2 { font-family: var(--mono); font-size: 18px; font-weight: 700; margin-bottom: 8px; }
 .modal p { font-size: 13px; color: var(--text-dim); margin-bottom: 16px; line-height: 1.5; }
 .modal textarea {
-  width: 100%; min-height: 140px; background: var(--bg);
+  width: 100%; min-height: 160px; background: var(--bg);
   border: 1px solid var(--text-faint); border-radius: 8px;
   color: var(--text); font-family: var(--mono); font-size: 13px;
   padding: 12px; outline: none; resize: vertical; margin-bottom: 12px;
 }
 .modal textarea:focus { border-color: var(--accent); }
-.modal textarea::placeholder { color: var(--text-faint); }
-.modal-buttons { display: flex; gap: 8px; }
 .modal-msg { font-family: var(--mono); font-size: 12px; padding: 8px 0 0; min-height: 20px; }
+.modal-buttons { display: flex; gap: 8px; }
 .panel::-webkit-scrollbar { width: 4px; }
 .panel::-webkit-scrollbar-thumb { background: var(--text-faint); border-radius: 2px; }
-.no-data { text-align: center; padding: 40px 20px; color: var(--text-dim); font-size: 14px; }
-.danger-zone { margin-top: 24px; }
-.disabled-panel-msg { text-align: center; padding: 60px 20px; color: var(--text-dim); font-size: 14px; font-family: var(--mono); }
 input[type="date"] { -webkit-appearance: none; }
 @media (max-width: 380px) {
-  .score-summary .score-value { font-size: 34px; }
-  .score-dual .score-value { font-size: 22px; }
+  .score-summary .score-value { font-size: 36px; }
   .habit-item .habit-name { font-size: 12px; }
 }
 </style>
@@ -350,9 +283,13 @@ input[type="date"] { -webkit-appearance: none; }
 
 <!-- TAB BAR -->
 <nav class="tab-bar">
-  <button class="tab-btn active" data-tab="main">
+  <button class="tab-btn active" data-tab="today">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
     Today
+  </button>
+  <button class="tab-btn" data-tab="habits">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+    Habits
   </button>
   <button class="tab-btn" data-tab="calendar">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="3" y1="10" x2="21" y2="10"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="16" y1="2" x2="16" y2="6"/><rect x="7" y="13" width="3" height="3" rx="0.5" fill="currentColor" opacity="0.4"/><rect x="14" y="13" width="3" height="3" rx="0.5" fill="currentColor" opacity="0.4"/></svg>
@@ -364,77 +301,42 @@ input[type="date"] { -webkit-appearance: none; }
   </button>
 </nav>
 
-<!-- MODE SWITCH (only visible on the merged Today tab) -->
-<div class="mode-switch" id="mode-switch">
-  <button class="mode-btn active" data-mode="mark">Mark</button>
-  <button class="mode-btn" data-mode="edit">Edit habits</button>
-</div>
-
-<!-- DAY PANEL (mark mode) -->
-<div class="panel active" id="panel-day">
+<!-- TODAY -->
+<div class="panel active" id="panel-today">
   <div class="date-nav">
     <button id="prev-day">&#8249; Prev</button>
-    <span class="date-label today-highlight" id="current-date-label"></span>
+    <span class="date-label today-highlight" id="date-label"></span>
     <button id="next-day">Next &#8250;</button>
   </div>
-  <!-- Drill-down header (hidden at top level) -->
-  <div id="day-drilldown-header" style="display:none;margin-bottom:12px;">
-    <div style="display:flex;align-items:center;gap:8px;">
-      <span id="day-track-title" style="font-family:var(--mono);font-size:16px;font-weight:700;flex:1;cursor:pointer;">&#8249; </span>
-      <button class="btn btn-sm btn-outline" id="day-notes-btn" style="display:none;font-size:11px;padding:6px 10px;">Notes</button>
-    </div>
-  </div>
-  <div id="day-content-finalized" style="display:none;"></div>
-  <div id="day-content-all">
-    <div class="score-area" id="all-score-area"></div>
-    <div class="all-dashboard" id="all-dashboard"></div>
-    <div id="day-overview-actions" style="margin-top:16px;"></div>
-  </div>
-  <div id="day-content-single" style="display:none;">
-    <div class="score-area" id="score-area"></div>
-    <div class="habit-list" id="day-habit-list"></div>
-    <div id="day-track-actions" style="margin-top:8px;"></div>
-    <div id="day-back-zone" style="min-height:200px;cursor:pointer;"></div>
-  </div>
+  <div class="score-area" id="score-area"></div>
+  <div class="habit-list" id="day-list"></div>
+  <div id="day-actions"></div>
+  <div id="day-notes"></div>
 </div>
 
-<!-- HABITS PANEL (edit mode of the merged Today tab) -->
-<div class="panel" id="panel-habits" style="bottom:120px;">
-  <!-- Top level: track list (like TaskTrack overview) -->
-  <div id="habits-overview">
+<!-- HABITS -->
+<div class="panel" id="panel-habits">
+  <div class="panel-header-row">
     <div class="panel-header">Habits</div>
-    <div id="tracks-edit-list"></div>
+    <button class="btn btn-sm btn-outline" id="paste-btn">Paste list</button>
   </div>
-  <!-- Drill-down: habit editor for a single track -->
-  <div id="habits-drilldown" style="display:none;">
-    <div style="display:flex;align-items:center;gap:8px;margin-bottom:16px;">
-      <button class="btn btn-sm btn-outline" id="habits-back-btn">&#8249; Back</button>
-      <span id="habits-track-title" style="font-family:var(--mono);font-size:16px;font-weight:700;flex:1;cursor:pointer;" title="Tap to rename"></span>
-      <div style="position:relative;">
-        <div id="habits-color-dot" style="width:28px;height:28px;border-radius:50%;border:2px solid var(--text-faint);cursor:pointer;flex-shrink:0;"></div>
-        <div class="color-popup" id="track-color-popup"></div>
-      </div>
+  <div class="add-block">
+    <input type="text" id="add-input" placeholder="Name..." autocomplete="off">
+    <div class="add-buttons">
+      <button class="btn btn-sm btn-outline" id="add-habit-btn">+ Habit</button>
+      <button class="btn btn-sm btn-outline" id="add-header-btn">+ Header</button>
     </div>
-    <div id="habits-edit-list"></div>
-    <div style="margin-top:12px;">
-      <label style="font-family:var(--mono);font-size:12px;color:var(--text-dim);display:block;margin-bottom:6px;">Track Notes</label>
-      <textarea id="track-notes-input" style="width:100%;min-height:60px;background:var(--bg);border:1px solid var(--text-faint);border-radius:8px;color:var(--text);font-family:var(--mono);font-size:12px;padding:10px;outline:none;resize:vertical;" placeholder="Rules, criteria, reminders for this track..."></textarea>
-    </div>
-    <button class="btn btn-green btn-block" id="save-habits-btn" style="margin-top:16px;">Save Changes</button>
-    <div id="habits-save-msg" style="text-align:center;padding:8px;font-size:12px;color:var(--text-dim);font-family:var(--mono);"></div>
-    <div id="habits-back-zone" style="min-height:200px;cursor:pointer;"></div>
   </div>
+  <div id="edit-list"></div>
+  <div class="notes-edit">
+    <label for="notes-input">Notes</label>
+    <textarea id="notes-input" placeholder="Rules, criteria, reminders. Shown at the bottom of Today."></textarea>
+  </div>
+  <button class="btn btn-green btn-block" id="save-btn" style="margin-top:16px;">Save changes</button>
+  <div class="save-msg" id="save-msg"></div>
 </div>
 
-<!-- HABITS BOTTOM BAR -->
-<div class="bottom-bar" id="habits-bottom-bar">
-  <div class="input-bar">
-    <input type="text" id="habits-input" placeholder="New track...">
-    <button class="add-btn" id="habits-add-btn">+</button>
-  </div>
-</div>
-
-<!-- CALENDAR PANEL -->
+<!-- CALENDAR -->
 <div class="panel" id="panel-calendar">
   <div class="panel-header">Calendar</div>
   <div class="range-label" id="cal-range-label"></div>
@@ -447,7 +349,7 @@ input[type="date"] { -webkit-appearance: none; }
   <div class="cal-grid" id="cal-grid"></div>
 </div>
 
-<!-- SETTINGS PANEL -->
+<!-- SETTINGS -->
 <div class="panel" id="panel-settings">
   <div class="panel-header">Settings</div>
   <div class="setting-group">
@@ -457,47 +359,42 @@ input[type="date"] { -webkit-appearance: none; }
   </div>
   <div class="setting-group">
     <h3>// colors</h3>
-    <div class="setting-row"><label id="thresh1-label">Green above (%)</label><input type="number" id="set-thresh1" min="0" max="100" step="5" inputmode="numeric"></div>
-    <div class="setting-row" id="thresh2-row"><label>Yellow above (%)</label><input type="number" id="set-thresh2" min="0" max="100" step="5" inputmode="numeric"></div>
-    <div style="font-size:11px;color:var(--text-faint);margin-top:4px;font-family:var(--mono);" id="color-explain"></div>
+    <div class="setting-row"><label>Green above (%)</label><input type="number" id="set-thresh1" min="0" max="100" step="5" inputmode="numeric"></div>
+    <div class="setting-row"><label>Yellow above (%)</label><input type="number" id="set-thresh2" min="0" max="100" step="5" inputmode="numeric"></div>
+    <div class="setting-note" style="margin-top:8px;margin-bottom:0;">Green at or above the first number, yellow at or above the second, red below it.</div>
   </div>
-  <button class="btn btn-green btn-block" id="save-settings-btn">Save Settings</button>
-  <div class="setting-group danger-zone">
+  <button class="btn btn-green btn-block" id="save-settings-btn">Save settings</button>
+
+  <div class="setting-group" style="margin-top:24px;">
+    <h3>// help</h3>
+    <ul class="help-list">
+      <li>Mark each habit <strong>S</strong> for done, <strong>F</strong> for missed, or <strong>n/a</strong> if it didn't apply. n/a is left out of the score entirely.</li>
+      <li>Anything you leave <strong>unmarked counts as a miss</strong>, so the score always reads as if the day ended now.</li>
+      <li>A day with <strong>nothing</strong> marked shows no score at all. Not tracking isn't the same as a bad day.</li>
+      <li><strong>Editing your habits changes today and every day after.</strong> Days before today keep the list they had when you marked them.</li>
+      <li><strong>Headers are labels only.</strong> They carry no score, and deleting one leaves its habits alone.</li>
+    </ul>
+  </div>
+
+  <div class="setting-group">
     <h3>// data</h3>
-    <div class="setting-row"><label>Export all</label><button class="btn btn-sm btn-outline" id="export-btn">Copy to Clipboard</button></div>
-    <div class="setting-row"><label>Import</label><button class="btn btn-sm btn-outline" id="global-import-btn">Paste Import</button></div>
-    <div style="font-size:11px;color:var(--text-faint);margin-top:-6px;margin-bottom:10px;font-family:var(--mono);padding:0 2px;">
-      Import merges — matching tracks and habits are kept, new ones are added.
-    </div>
-    <div class="setting-row"><label>Clear all marks</label><button class="btn btn-sm btn-danger" id="clear-marks-btn">Clear Marks</button></div>
-    <div style="font-size:11px;color:var(--text-faint);margin-top:-6px;margin-bottom:10px;font-family:var(--mono);padding:0 2px;">
-      Clears every mark and locked score on all days. Keeps your habits, tracks, and settings.
-    </div>
-    <div class="setting-row"><label>Clear everything</label><button class="btn btn-sm btn-danger" id="clear-btn">Reset All</button></div>
+    <div class="setting-row"><label>Erase history</label><button class="btn btn-sm btn-danger" id="erase-history-btn">Erase</button></div>
+    <div class="setting-note">Deletes every day you've recorded. Your habit list stays.</div>
+    <div class="setting-row"><label>Start over</label><button class="btn btn-sm btn-danger" id="start-over-btn">Start over</button></div>
+    <div class="setting-note" style="margin-bottom:0;">Deletes everything: your habit list and all recorded days.</div>
   </div>
 </div>
 
-<!-- GLOBAL IMPORT MODAL -->
-<div class="modal-overlay" id="global-import-modal">
+<!-- PASTE MODAL -->
+<div class="modal-overlay" id="paste-modal">
   <div class="modal">
-    <h2>Import</h2>
-    <p>Paste tracks and habits. Lines starting with # create or match tracks. Habits are added if not already present. Lines before any # are ignored.</p>
-    <textarea id="global-import-text" placeholder="# My Track&#10;Morning meditation&#10;Exercise 30 min&#10;&#10;# Another Track&#10;Read a chapter"></textarea>
-    <div class="modal-msg" id="global-import-msg"></div>
+    <h2>Paste list</h2>
+    <p>Lines starting with # become headers. Everything else becomes a habit. Bullets, numbers and checkboxes are stripped. Everything is added to the end of your list.</p>
+    <textarea id="paste-text" placeholder="# Morning&#10;Meditate&#10;Stretch&#10;&#10;# Evening&#10;Read a chapter"></textarea>
+    <div class="modal-msg" id="paste-msg"></div>
     <div class="modal-buttons">
-      <button class="btn btn-outline btn-block" id="global-import-cancel">Cancel</button>
-      <button class="btn btn-accent btn-block" id="global-import-confirm">Import</button>
-    </div>
-  </div>
-</div>
-
-<!-- NOTES MODAL -->
-<div class="modal-overlay" id="notes-modal">
-  <div class="modal">
-    <h2 id="notes-modal-title" style="margin-bottom:16px;"></h2>
-    <div id="notes-modal-content" style="font-family:var(--mono);font-size:13px;color:var(--text-dim);white-space:pre-wrap;line-height:1.6;"></div>
-    <div class="modal-buttons" style="margin-top:16px;">
-      <button class="btn btn-outline btn-block" id="notes-modal-close">Close</button>
+      <button class="btn btn-outline btn-block" id="paste-cancel">Cancel</button>
+      <button class="btn btn-green btn-block" id="paste-confirm">Add to list</button>
     </div>
   </div>
 </div>
@@ -505,113 +402,113 @@ input[type="date"] { -webkit-appearance: none; }
 <div class="toast" id="toast"></div>
 
 <script>
-const MAX_ITEMS = 35;
+const MAX_ITEMS = 60;
 const MAX_NAME_LENGTH = 200;
-const STORAGE_KEY = 'habittrack_data';
-
-// Track colors (same as TaskTrack)
-const COLORS = {
-  none:   { bg: '#16213e', text: '#eaeaea', light: true },
-  blue:   { bg: '#3b82f6', text: '#ffffff', light: true },
-  purple: { bg: '#a855f7', text: '#ffffff', light: true },
-  pink:   { bg: '#ec4899', text: '#ffffff', light: true },
-  red:    { bg: '#e94560', text: '#ffffff', light: true },
-  orange: { bg: '#f97316', text: '#1a1a2e', light: false },
-  gold:   { bg: '#eab308', text: '#1a1a2e', light: false },
-  teal:   { bg: '#14b8a6', text: '#1a1a2e', light: false },
-  green:  { bg: '#4ecca3', text: '#1a1a2e', light: false },
-  slate:  { bg: '#64748b', text: '#ffffff', light: true },
-};
-const CK = Object.keys(COLORS);
-function gc(k) { return COLORS[k] || COLORS.none; }
+const STORAGE_KEY = 'habittrack_flat';
 
 // ============================================================
-// DATA LAYER
+// DATES
 // ============================================================
 function todayStr(){const d=new Date();return`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;}
 function parseDate(s){const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d);}
 function formatDate(s){const d=parseDate(s);const days=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];const months=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];return`${days[d.getDay()]} ${months[d.getMonth()]} ${d.getDate()}`;}
 function addDays(dateStr,n){const d=parseDate(dateStr);d.setDate(d.getDate()+n);return`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;}
 
-function defaultTrack(){return{habits:[],days:{},drafts:{}};}
+// ============================================================
+// DATA
+// ============================================================
+// One flat list. A header is an item that happens to be bold — it sits in the
+// same array, takes a slot in every marks array (always null), and is skipped
+// by the scoring. No nesting, no ownership, no scope.
+//
+// Each day snapshots its own copy of the list the first time you mark it, so
+// nothing needs locking: past days are already frozen by construction, and
+// editing your habits only touches today and forward.
 function defaultStore(){
   return{
-    settings:{colorMode:'three',thresh1:80,thresh2:50,startDate:todayStr(),weeks:12},
-    trackOrder:['default'],
-    trackNames:{default:'My Habits'},
-    trackColors:{default:'blue'},
-    trackNotes:{},
-    finalized:{},
-    tracks:{default:defaultTrack()}
+    settings:{thresh1:80,thresh2:50,startDate:todayStr(),weeks:12},
+    habits:[],
+    notes:'',
+    days:{}
   };
 }
 
-function migrateStore(data){
-  if(!data.tracks){
-    const oldHabits=(data.habits||[]).map(h=>({name:h.name}));
-    const oldDays=data.days||{};
-    const oldDrafts=data.drafts||{};
-    Object.values(oldDays).forEach(d=>{if(d.items)d.items.forEach(it=>{delete it.weight;});});
-    Object.keys(oldDrafts).forEach(dateStr=>{
-      const draft=oldDrafts[dateStr];
-      if(draft&&!draft.habits)draft.habits=oldHabits.map(h=>({name:h.name}));
-    });
-    data.tracks={default:{habits:oldHabits,days:oldDays,drafts:oldDrafts}};
-    data.trackOrder=['default'];
-    data.trackNames={default:'My Habits'};
-    data.activeTrack='default';
-    delete data.habits;delete data.days;delete data.drafts;
-  }
-  if(!data.settings)data.settings=defaultStore().settings;
-  // Colouring is always three-band now; the two-band option is gone.
-  data.settings.colorMode='three';
-  if(typeof data.settings.thresh1!=='number')data.settings.thresh1=80;
-  if(typeof data.settings.thresh2!=='number')data.settings.thresh2=50;
-  if(!data.trackOrder)data.trackOrder=['default'];
-  if(!data.trackNames)data.trackNames={default:'My Habits'};
-  if(!data.trackColors)data.trackColors={};
-  if(!data.trackNotes)data.trackNotes={};
-  if(!data.finalized)data.finalized={};
-  if(!data.activeTrack)data.activeTrack=data.trackOrder[0]||'__all__';
-  // Assign colors to tracks that don't have one
-  data.trackOrder.forEach((id,i)=>{
-    if(!data.trackColors[id])data.trackColors[id]=CK[(i+1)%CK.length]; // skip 'none', start with 'blue'
+function normalize(data){
+  const d=Object.assign(defaultStore(),data||{});
+  if(!d.settings)d.settings=defaultStore().settings;
+  if(typeof d.settings.thresh1!=='number')d.settings.thresh1=80;
+  if(typeof d.settings.thresh2!=='number')d.settings.thresh2=50;
+  if(!d.settings.startDate)d.settings.startDate=todayStr();
+  if(typeof d.settings.weeks!=='number')d.settings.weeks=12;
+  if(!Array.isArray(d.habits))d.habits=[];
+  d.habits=d.habits.map(h=>({name:String(h.name||''),header:!!h.header}));
+  if(typeof d.notes!=='string')d.notes='';
+  if(!d.days||typeof d.days!=='object')d.days={};
+  Object.keys(d.days).forEach(k=>{
+    const day=d.days[k];
+    if(!day||!Array.isArray(day.items)){delete d.days[k];return;}
+    day.items=day.items.map(h=>({name:String(h.name||''),header:!!h.header}));
+    if(!Array.isArray(day.marks))day.marks=[];
+    while(day.marks.length<day.items.length)day.marks.push(null);
+    day.marks.length=day.items.length;
   });
-  data.trackOrder.forEach(id=>{
-    if(!data.tracks[id])data.tracks[id]=defaultTrack();
-    const t=data.tracks[id];
-    if(!t.habits)t.habits=[];if(!t.days)t.days={};if(!t.drafts)t.drafts={};
-    t.habits.forEach(h=>{delete h.weight;delete h.color;});
-    Object.values(t.days).forEach(d=>{if(d.items)d.items.forEach(it=>{delete it.weight;});});
-    Object.values(t.drafts).forEach(draft=>{
-      if(!draft)return;
-      if(!Array.isArray(draft.marks))draft.marks=[];
-    });
-  });
-  return data;
+  return d;
 }
 
 function getStore(){
-  try{const raw=localStorage.getItem(STORAGE_KEY);if(!raw)return defaultStore();return migrateStore(JSON.parse(raw));}catch{return defaultStore();}
+  try{const raw=localStorage.getItem(STORAGE_KEY);if(!raw)return defaultStore();return normalize(JSON.parse(raw));}catch{return defaultStore();}
 }
-function saveStore(s){localStorage.setItem(STORAGE_KEY,JSON.stringify(s));}
-function getTrack(id){return store.tracks[id]||defaultTrack();}
-function getEndDate(){return addDays(store.settings.startDate,store.settings.weeks*7);}
-function getDateRange(){const s=store.settings.startDate,e=getEndDate(),dates=[];let cur=s;while(cur<=e){dates.push(cur);cur=addDays(cur,1);}return dates;}
+function saveStore(){localStorage.setItem(STORAGE_KEY,JSON.stringify(store));}
 
-// Scoring rule (one rule everywhere — day view, dashboard, calendar, lock):
-//   's'   → success
-//   'f'   → failure
-//   'na'  → excluded from the maths entirely
-//   null  → UNMARKED, counts as a failure
-// So a tentative score always reads "what this day scores if it ended now".
+let store=getStore();
+let currentDate=todayStr();
+let editItems=null;
+
+// A day you've never marked shows the current list, unmarked. Marking it is
+// what commits a snapshot.
+function getDayItems(dateStr){
+  const day=store.days[dateStr];
+  return day?day.items:store.habits;
+}
+function getDayMarks(dateStr){
+  const day=store.days[dateStr];
+  if(day)return day.marks;
+  return new Array(store.habits.length).fill(null);
+}
+function ensureDay(dateStr){
+  if(!store.days[dateStr]){
+    store.days[dateStr]={
+      items:store.habits.map(h=>({name:h.name,header:h.header})),
+      marks:new Array(store.habits.length).fill(null)
+    };
+  }
+  return store.days[dateStr];
+}
+function dayHasAnyMark(dateStr){
+  const day=store.days[dateStr];
+  return !!(day&&day.marks.some(m=>m!==null));
+}
+
+// Scoring, one rule everywhere:
+//   's'    → success
+//   'f'    → miss
+//   'na'   → out of the maths entirely
+//   null   → unmarked, counts as a miss
+//   header → skipped, never scored
 function calcScore(items,marks){
   let success=0,applicable=0;
-  items.forEach((h,i)=>{if(marks[i]==='na')return;applicable++;if(marks[i]==='s')success++;});
+  items.forEach((h,i)=>{
+    if(h.header)return;
+    if(marks[i]==='na')return;
+    applicable++;
+    if(marks[i]==='s')success++;
+  });
   return applicable===0?null:(success/applicable)*100;
 }
-function isAllMarked(marks){return marks.length>0&&marks.every(m=>m!==null);}
-function hasAnyMark(marks){return marks.some(m=>m!==null);}
+function scoreForDate(dateStr){
+  if(!dayHasAnyMark(dateStr))return null;
+  return calcScore(getDayItems(dateStr),getDayMarks(dateStr));
+}
 
 function getScoreColor(score){
   const s=store.settings;
@@ -620,334 +517,85 @@ function getScoreColor(score){
   return'bad';
 }
 function getScoreCSSColor(score){const c=getScoreColor(score);return c==='good'?'var(--green)':c==='warn'?'var(--yellow)':'var(--accent)';}
-function generateId(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6);}
-
-let store=getStore();
-let currentDate=todayStr();
-let editHabits=null;
-let openColorPopup=null;
-let dayDrillTrack=null;    // which track is drilled into in mark mode (null = all tracks view)
-let habitsDrillTrack=null; // which track is drilled into in edit mode (null = overview)
-let mainMode='mark';       // 'mark' | 'edit' — which half of the merged Today tab is showing
 
 // ============================================================
-// TAB NAVIGATION
+// TABS
 // ============================================================
-// Three tabs now: the merged "main" tab (mark + edit habits), Calendar, Settings.
-// The merged tab shows #panel-day in mark mode and #panel-habits in edit mode.
-// Both panels keep their own behaviour untouched, including drill-in/drill-out.
 function activateTab(tab){
   document.querySelectorAll('.tab-btn').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));
   document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
-  const sw=document.getElementById('mode-switch');
-  if(tab==='main'){
-    sw.classList.add('show');
-    applyMainMode();
-    return;
-  }
-  sw.classList.remove('show');
-  document.getElementById('habits-bottom-bar').classList.remove('show');
   document.getElementById('panel-'+tab).classList.add('active');
+  if(tab==='today')renderDay();
+  if(tab==='habits')renderHabits();
   if(tab==='calendar')renderCalendar();
   if(tab==='settings')loadSettings();
 }
-
-function applyMainMode(){
-  const isEdit=mainMode==='edit';
-  document.querySelectorAll('.mode-btn').forEach(b=>b.classList.toggle('active',b.dataset.mode===mainMode));
-  document.getElementById('panel-day').classList.toggle('active',!isEdit);
-  document.getElementById('panel-habits').classList.toggle('active',isEdit);
-  // The "New track..." / "New habit..." bar belongs to edit mode only.
-  document.getElementById('habits-bottom-bar').classList.toggle('show',isEdit);
-  if(isEdit)renderHabitsPanel();else renderDay();
-}
-
-function trackExists(id){return id!==null&&store.trackOrder.indexOf(id)!==-1;}
-
-// Flipping modes carries your place across: drilled into "Morning" while
-// marking → still inside "Morning" when editing, and vice versa.
-function setMainMode(mode){
-  if(mode===mainMode)return;
-  if(mode==='edit'){habitsDrillTrack=trackExists(dayDrillTrack)?dayDrillTrack:null;}
-  else{dayDrillTrack=trackExists(habitsDrillTrack)?habitsDrillTrack:null;}
-  mainMode=mode;
-  applyMainMode();
-}
-
 document.querySelectorAll('.tab-btn').forEach(btn=>{
   btn.addEventListener('click',()=>activateTab(btn.dataset.tab));
 });
-document.querySelectorAll('.mode-btn').forEach(btn=>{
-  btn.addEventListener('click',()=>setMainMode(btn.dataset.mode));
-});
-
-document.addEventListener('click',(e)=>{
-  if(!e.target.closest('.color-pick-btn')&&!e.target.closest('.color-popup'))closeAllColorPopups();
-});
-function closeAllColorPopups(){document.querySelectorAll('.color-popup.show').forEach(p=>p.classList.remove('show'));openColorPopup=null;}
 
 // ============================================================
-// DAY PANEL — DRILL-DOWN LOGIC
-// ============================================================
-function dayDrillIn(trackId){
-  dayDrillTrack=trackId;
-  renderDay();
-}
-function dayDrillOut(){
-  dayDrillTrack=null;
-  renderDay();
-}
-
-document.getElementById('day-track-title').addEventListener('click',dayDrillOut);
-document.getElementById('day-back-zone').addEventListener('click',dayDrillOut);
-document.getElementById('day-notes-btn').addEventListener('click',()=>{
-  if(!dayDrillTrack)return;
-  const title=store.trackNames[dayDrillTrack]||dayDrillTrack;
-  const notes=store.trackNotes[dayDrillTrack]||'';
-  document.getElementById('notes-modal-title').textContent=title+' — Notes';
-  document.getElementById('notes-modal-content').textContent=notes;
-  document.getElementById('notes-modal').classList.add('show');
-});
-document.getElementById('notes-modal-close').addEventListener('click',()=>{document.getElementById('notes-modal').classList.remove('show');});
-document.getElementById('notes-modal').addEventListener('click',(e)=>{if(e.target===document.getElementById('notes-modal'))document.getElementById('notes-modal').classList.remove('show');});
-
-// ============================================================
-// GET HABITS / MARKS FOR A DATE
-// ============================================================
-// Live model: the habit list shown for any non-finalized day is always the
-// current track.habits. Finalized days are rendered from a stored summary
-// (store.finalized[dateStr]) and never read the live structure at all, so
-// there is nothing to "freeze" — structural edits simply cannot reach them.
-function getHabitsForDate(trackId,dateStr){
-  return getTrack(trackId).habits;
-}
-
-function getMarksForDate(trackId,dateStr){
-  const track=getTrack(trackId);
-  const items=track.habits;
-  const draft=track.drafts[dateStr];
-  if(draft&&draft.marks){
-    const m=draft.marks.slice(0,items.length);
-    while(m.length<items.length)m.push(null);
-    return m;
-  }
-  return new Array(items.length).fill(null);
-}
-
-function ensureDraft(trackId,dateStr){
-  const track=getTrack(trackId);
-  if(!track.drafts[dateStr]){
-    track.drafts[dateStr]={marks:new Array(track.habits.length).fill(null)};
-  }
-  const draft=track.drafts[dateStr];
-  if(!Array.isArray(draft.marks))draft.marks=[];
-  while(draft.marks.length<track.habits.length)draft.marks.push(null);
-  if(draft.marks.length>track.habits.length)draft.marks.length=track.habits.length;
-  return draft;
-}
-
-// ============================================================
-// AUTO-SNAPSHOT + LOCKING
-// ============================================================
-// Days close themselves. Today and yesterday stay live and editable; anything
-// older than yesterday that carries at least one mark is graded, snapshotted
-// and locked silently the next time the app opens. There is no finalize
-// ceremony and no un-lock — deleting the day is the only way back.
-//
-// A locked day stores a self-contained summary { total, tracks:[{name,pct}],
-// finalizedAt } keyed by date. It copies names + scores as plain values, so it
-// never depends on the live tracks/habits still existing afterwards, which is
-// what makes editing your habit set safe.
-function isLocked(dateStr){return !!(store.finalized&&store.finalized[dateStr]);}
-function yesterdayStr(){return addDays(todayStr(),-1);}
-// Today, yesterday, and any future day stay editable. Older days do not.
-function isEditableDate(dateStr){return dateStr>=yesterdayStr();}
-
-function dayHasAnyMark(dateStr){
-  return store.trackOrder.some(id=>hasAnyMark(getMarksForDate(id,dateStr)));
-}
-
-// Grade a day and lock it. Unmarked habits count as failures; 'na' habits are
-// left out of the maths entirely. A day with no marks at all is never locked —
-// "wasn't tracking" is not the same as 0%.
-function snapshotDay(dateStr){
-  if(isLocked(dateStr))return false;
-  if(!dayHasAnyMark(dateStr))return false;
-  let totalSuccess=0,totalApplicable=0;
-  const tracksSummary=[];
-  store.trackOrder.forEach(id=>{
-    const track=getTrack(id);
-    if(track.habits.length===0)return;   // skip empty tracks
-    const name=store.trackNames[id]||id;
-    const marks=getMarksForDate(id,dateStr);
-    let s=0,app=0;
-    track.habits.forEach((h,i)=>{
-      if(marks[i]==='na')return;         // excluded
-      app++;                             // null lands here too → counts as a miss
-      if(marks[i]==='s')s++;
-    });
-    const pct=app===0?null:(s/app)*100;
-    tracksSummary.push({name,pct});
-    totalSuccess+=s;totalApplicable+=app;
-  });
-  const total=totalApplicable===0?null:(totalSuccess/totalApplicable)*100;
-  store.finalized[dateStr]={total,tracks:tracksSummary,finalizedAt:new Date().toISOString()};
-  saveStore(store);
-  return true;
-}
-
-// Sweep every marked day older than yesterday and close it. Runs on open, so
-// if the app goes untouched for a week each of those days locks on its own and
-// only yesterday is still open when you come back.
-function autoSnapshotOldDays(){
-  const cutoff=yesterdayStr();
-  const dates=new Set();
-  store.trackOrder.forEach(id=>{
-    Object.keys(getTrack(id).drafts||{}).forEach(d=>{if(d<cutoff)dates.add(d);});
-  });
-  let n=0;
-  dates.forEach(d=>{if(snapshotDay(d))n++;});
-  return n;
-}
-
-// Wipe a day completely: remove every track's marks for that date AND any
-// locked record, returning it to blank. This is the only path that undoes a
-// lock, and it is a delete rather than an undo — the scores do not come back.
-function clearDay(dateStr){
-  store.trackOrder.forEach(id=>{
-    const track=getTrack(id);
-    if(track.drafts&&track.drafts[dateStr])delete track.drafts[dateStr];
-  });
-  if(store.finalized&&store.finalized[dateStr])delete store.finalized[dateStr];
-  saveStore(store);
-}
-
-// Clear one track's marks for a single date (leaves other tracks untouched).
-function clearTrackDay(trackId,dateStr){
-  const track=getTrack(trackId);
-  if(track.drafts&&track.drafts[dateStr])delete track.drafts[dateStr];
-  saveStore(store);
-}
-
-// Wipe every mark on every day across all tracks, plus all finalized records.
-// Habits, tracks, names, colors, notes, and settings are all left intact.
-function clearAllMarks(){
-  store.trackOrder.forEach(id=>{
-    const track=getTrack(id);
-    track.drafts={};
-  });
-  store.finalized={};
-  saveStore(store);
-}
-
-// ============================================================
-// SCORE RENDERING HELPERS
-// ============================================================
-function renderScoreArea(container,items,marks){
-  const any=hasAnyMark(marks);
-  const all=isAllMarked(marks);
-
-  if(!any||items.length===0){
-    container.innerHTML=`
-      <div class="score-summary">
-        <div class="score-value" style="color:var(--text-dim)">&mdash;</div>
-        <div class="score-label">mark habits below</div>
-      </div>`;
-    return;
-  }
-
-  // Raw marks: unmarked habits count as failures, same as they will when the
-  // day locks, so this number never jumps when the day closes.
-  const score=calcScore(items,marks);
-
-  if(score===null){
-    container.innerHTML=`
-      <div class="score-summary">
-        <div class="score-value" style="color:var(--text-dim)">&mdash;</div>
-        <div class="score-label">all n/a</div>
-      </div>`;
-    return;
-  }
-
-  const label='tentative';
-
-  container.innerHTML=`
-    <div class="score-summary">
-      <div class="score-value" style="color:${getScoreCSSColor(score)}">${Math.round(score)}%</div>
-      <div class="score-label">${label}</div>
-    </div>
-    <div class="score-bar-wrap"><div class="score-bar" style="width:${Math.min(score,100)}%;background:${getScoreCSSColor(score)};opacity:0.5"></div></div>`;
-}
-
-// ============================================================
-// DAY PANEL — SINGLE TRACK
+// TODAY
 // ============================================================
 function renderDay(){
-  const isTodayDate=currentDate===todayStr();
-  const label=document.getElementById('current-date-label');
-  label.textContent=isTodayDate?'Today \u2014 '+formatDate(currentDate):formatDate(currentDate);
-  label.classList.toggle('today-highlight',isTodayDate);
+  const isToday=currentDate===todayStr();
+  const label=document.getElementById('date-label');
+  label.textContent=isToday?'Today \u2014 '+formatDate(currentDate):formatDate(currentDate);
+  label.classList.toggle('today-highlight',isToday);
 
-  // Locked day → render the read-only summary, hide all live content.
-  if(isLocked(currentDate)){
-    document.getElementById('day-drilldown-header').style.display='none';
-    document.getElementById('day-content-all').style.display='none';
-    document.getElementById('day-content-single').style.display='none';
-    document.getElementById('day-content-finalized').style.display='block';
-    document.getElementById('day-overview-actions').innerHTML='';  // drop stale open-day buttons
-    renderLockedView();
-    return;
-  }
-  document.getElementById('day-content-finalized').style.display='none';
+  const items=getDayItems(currentDate);
+  const marks=getDayMarks(currentDate);
+  const listEl=document.getElementById('day-list');
+  const scoreEl=document.getElementById('score-area');
+  const actionsEl=document.getElementById('day-actions');
 
-  const isDrilled=dayDrillTrack!==null;
-  document.getElementById('day-drilldown-header').style.display=isDrilled?'flex':'none';
-  document.getElementById('day-content-all').style.display=isDrilled?'none':'block';
-  document.getElementById('day-content-single').style.display=isDrilled?'block':'none';
-
-  if(!isDrilled){
-    document.getElementById('day-notes-btn').style.display='none';
-    renderAllDashboard();
-    renderOverviewActions();
-    return;
-  }
-
-  // Show drilled-in track name with back arrow
-  document.getElementById('day-track-title').innerHTML='&#8249; '+escHtml(store.trackNames[dayDrillTrack]||dayDrillTrack);
-
-  // Show notes button if track has notes
-  const trackNotes=store.trackNotes[dayDrillTrack]||'';
-  const notesBtn=document.getElementById('day-notes-btn');
-  if(trackNotes){
-    notesBtn.style.display='';
-  }else{
-    notesBtn.style.display='none';
-  }
-
-  const trackId=dayDrillTrack;
-  const items=getHabitsForDate(trackId,currentDate);
-  const marks=getMarksForDate(trackId,currentDate);
-  const scoreArea=document.getElementById('score-area');
-  const listEl=document.getElementById('day-habit-list');
-
-  if(items.length===0){
-    scoreArea.innerHTML=`
+  // Score
+  if(!dayHasAnyMark(currentDate)){
+    scoreEl.innerHTML=`
       <div class="score-summary">
-        <div class="score-value" style="color:var(--text-dim)">&mdash;</div>
-        <div class="score-label">no habits defined</div>
+        <div class="score-value" style="color:var(--text-faint)">&mdash;</div>
+        <div class="score-label">nothing marked yet</div>
       </div>`;
-    listEl.innerHTML='<div class="no-habits-msg">No habits defined yet.<br>Go to the Habits tab to add some.</div>';
-    document.getElementById('day-track-actions').innerHTML='';
-    return;
+  }else{
+    const score=calcScore(items,marks);
+    if(score===null){
+      scoreEl.innerHTML=`
+        <div class="score-summary">
+          <div class="score-value" style="color:var(--text-dim)">&mdash;</div>
+          <div class="score-label">all n/a</div>
+        </div>`;
+    }else{
+      const col=getScoreCSSColor(score);
+      scoreEl.innerHTML=`
+        <div class="score-summary">
+          <div class="score-value" style="color:${col}">${Math.round(score)}%</div>
+          <div class="score-label">score</div>
+        </div>
+        <div class="score-bar-wrap"><div class="score-bar" style="width:${Math.min(score,100)}%;background:${col};opacity:0.5"></div></div>`;
+    }
   }
 
-  renderScoreArea(scoreArea,items,marks);
+  // List
+  const hasHabit=items.some(h=>!h.header);
+  if(!hasHabit){
+    listEl.innerHTML=`<div class="empty-msg">No habits yet.<br>Add some on the Habits tab.</div>`;
+    actionsEl.innerHTML='';
+    renderDayNotes();
+    return;
+  }
 
   listEl.innerHTML='';
   items.forEach((h,i)=>{
+    if(h.header){
+      const div=document.createElement('div');
+      div.className='section-header';
+      div.textContent=h.name;
+      listEl.appendChild(div);
+      return;
+    }
+    const mark=marks[i];
     const div=document.createElement('div');
     div.className='habit-item';
-    const mark=marks[i];
     div.innerHTML=`
       <span class="habit-name">${escHtml(h.name)}</span>
       <div class="habit-buttons">
@@ -960,523 +608,175 @@ function renderDay(){
 
   listEl.querySelectorAll('.mark-btn').forEach(btn=>{
     btn.addEventListener('click',()=>{
-      const idx=parseInt(btn.dataset.idx);const mark=btn.dataset.mark;
-      const draft=ensureDraft(trackId,currentDate);
-      draft.marks[idx]=draft.marks[idx]===mark?null:mark;
-      saveStore(store);renderDay();
+      const idx=parseInt(btn.dataset.idx),mark=btn.dataset.mark;
+      const day=ensureDay(currentDate);
+      day.marks[idx]=day.marks[idx]===mark?null:mark;
+      // A day scrubbed back to nothing stops being a record at all.
+      if(!day.marks.some(m=>m!==null))delete store.days[currentDate];
+      saveStore();renderDay();
     });
   });
 
-  // Per-track actions (inside the drilled-in track view only):
-  //  - Clear track: wipe this track's marks for this day. Shown when there's
-  //    something to clear. Styled to match the Finalize button.
-  //  - Mark n/a: set every habit in this track to n/a (or undo if already all
-  //    n/a). Lives here now instead of on the main dashboard cards.
-  const actions=document.getElementById('day-track-actions');
-  const allNa=marks.length===items.length&&marks.every(m=>m==='na');
-  let actionsHtml='';
-  if(hasAnyMark(marks)){
-    actionsHtml+=`<button class="btn btn-green btn-sm" id="clear-track-btn">Clear track</button>`;
-  }
-  actionsHtml+=`<button class="btn btn-green btn-sm" id="na-track-btn" style="margin-top:8px;">${allNa?'Undo n/a':'Mark n/a'}</button>`;
-  actions.innerHTML=`<div style="display:flex;flex-direction:column;align-items:flex-start;">${actionsHtml}</div>`;
-
-  const clearTrackBtn=document.getElementById('clear-track-btn');
-  if(clearTrackBtn){
-    clearTrackBtn.addEventListener('click',()=>{
-      const tName=store.trackNames[trackId]||trackId;
-      if(!confirm('Clear all marks for \u201c'+tName+'\u201d on '+formatDate(currentDate)+'?'))return;
-      clearTrackDay(trackId,currentDate);showToast('Track cleared');renderDay();
+  // Clear this day
+  if(dayHasAnyMark(currentDate)){
+    actionsEl.innerHTML=`<button class="btn btn-sm btn-danger btn-block" id="clear-day-btn" style="margin-top:20px;">Clear this day</button>`;
+    document.getElementById('clear-day-btn').addEventListener('click',()=>{
+      if(!confirm('Clear '+formatDate(currentDate)+'? Every mark on this day is deleted.'))return;
+      delete store.days[currentDate];
+      saveStore();showToast('Day cleared');renderDay();
     });
-  }
-  document.getElementById('na-track-btn').addEventListener('click',()=>{
-    const draft=ensureDraft(trackId,currentDate);
-    if(draft.marks.every(m=>m==='na')){
-      draft.marks=draft.marks.map(()=>null);
-    }else{
-      draft.marks=draft.marks.map(()=>'na');
-    }
-    saveStore(store);renderDay();
-  });
-}
-
-// ============================================================
-// DAY PANEL — OVERVIEW ACTIONS (lock early / delete) + LOCKED VIEW
-// ============================================================
-// Shown at the bottom of the all-tracks overview on an open day.
-function renderOverviewActions(){
-  const el=document.getElementById('day-overview-actions');
-  const hasMarks=dayHasAnyMark(currentDate);
-  if(!hasMarks){el.innerHTML='';return;}
-  let html='';
-  if(currentDate<=todayStr()){
-    html+=`<button class="btn btn-green btn-block" id="lock-day-btn">Mark day as done</button>`;
-  }
-  html+=`<button class="btn btn-sm btn-danger btn-block" id="delete-day-btn" style="margin-top:28px;">Delete day</button>`;
-  el.innerHTML=html;
-  const lockBtn=document.getElementById('lock-day-btn');
-  if(lockBtn){
-    lockBtn.addEventListener('click',()=>{
-      if(!confirm('Lock '+formatDate(currentDate)+'? Anything left unmarked counts as a miss, and the day can\u2019t be changed afterwards.'))return;
-      if(snapshotDay(currentDate)){showToast('Day locked');dayDrillTrack=null;renderDay();}
-    });
-  }
-  wireDeleteDay();
-}
-
-// Delete-day lives on both the open overview and the locked view, and behaves
-// the same in both: confirm, then wipe the marks and any locked score.
-function wireDeleteDay(){
-  const btn=document.getElementById('delete-day-btn');
-  if(!btn)return;
-  btn.addEventListener('click',()=>{
-    const extra=isLocked(currentDate)?' and its locked score':'';
-    if(!confirm('Delete '+formatDate(currentDate)+'? This erases every mark for this day'+extra+'. It can\u2019t be undone.'))return;
-    clearDay(currentDate);showToast('Day deleted');dayDrillTrack=null;renderDay();
-  });
-}
-
-// A locked day goes quiet: the big total keeps its colour, but the per-track
-// breakdown drops to a plain grey text list — no cards, no fills.
-function renderLockedView(){
-  const el=document.getElementById('day-content-finalized');
-  const fin=store.finalized[currentDate];
-  if(!fin){el.innerHTML='';return;}
-  const totalHtml = fin.total===null
-    ? `<div class="score-value day-total" style="color:var(--text-dim)">&mdash;</div><div class="score-label">all n/a</div>`
-    : `<div class="score-value day-total" style="color:${getScoreCSSColor(fin.total)}">${Math.round(fin.total)}%</div><div class="score-label">locked</div>`;
-  let lines='';
-  (fin.tracks||[]).forEach(t=>{
-    const scoreTxt = t.pct===null ? '&mdash;' : Math.round(t.pct)+'%';
-    lines+=`<div class="locked-line"><span class="ll-name">${escHtml(t.name)}</span><span class="ll-score">${scoreTxt}</span></div>`;
-  });
-  if(!lines)lines=`<div class="no-data">No tracks recorded for this day.</div>`;
-  el.innerHTML=`
-    <div class="score-area"><div class="score-summary">${totalHtml}</div></div>
-    <div class="locked-list">${lines}</div>
-    <button class="btn btn-sm btn-danger btn-block" id="delete-day-btn" style="margin-top:28px;">Delete day</button>`;
-  wireDeleteDay();
-}
-
-// ============================================================
-// DAY PANEL — ALL TRACKS DASHBOARD
-// ============================================================
-function renderAllDashboard(){
-  const dashboard=document.getElementById('all-dashboard');
-  const scoreArea=document.getElementById('all-score-area');
-  dashboard.innerHTML='';
-
-  let totalSuccess=0,totalApplicable=0;
-  // A day with nothing marked at all stays blank rather than reading 0% —
-  // "wasn't tracking" is not a bad day. Once anything is marked, every habit
-  // in every track counts, and unmarked ones count as misses.
-  const dayAny=dayHasAnyMark(currentDate);
-  let allTracksComplete=true;
-
-  store.trackOrder.forEach(trackId=>{
-    const track=getTrack(trackId);
-    const name=store.trackNames[trackId]||trackId;
-    const items=getHabitsForDate(trackId,currentDate);
-    const marks=getMarksForDate(trackId,currentDate);
-    const any=hasAnyMark(marks);
-    const all=isAllMarked(marks)&&items.length>0;
-
-    let score=null;let statusClass='partial';let statusText='Not complete';
-
-    if(dayAny&&items.length>0){
-      score=calcScore(items,marks);
-      if(score===null){
-        // Every habit in this track is n/a
-        statusClass='tentative';statusText='All n/a';
-      }else if(all){statusClass='tentative';statusText='Complete';}
-      else{statusClass='partial';statusText='Not complete';allTracksComplete=false;}
-      items.forEach((h,i)=>{
-        if(marks[i]==='na')return;
-        totalApplicable++;
-        if(marks[i]==='s')totalSuccess++;
-      });
-    }else{
-      allTracksComplete=false;
-    }
-
-    if(items.length===0){allTracksComplete=false;}
-
-    // Check if track is dismissed (all marks are n/a)
-    const isDismissed=items.length>0&&marks.length===items.length&&marks.every(m=>m==='na');
-
-    const card=document.createElement('div');
-    const c=gc(store.trackColors[trackId]||'none');
-    card.className='track-summary-card'+(c.light?' tc-light':' tc-dark');
-    if(isDismissed){
-      card.style.background='var(--surface)';card.style.color='var(--text-dim)';
-      card.classList.remove('tc-light','tc-dark');card.classList.add('tc-light');
-    }else{
-      card.style.background=c.bg;card.style.color=c.text;
-    }
-    card.innerHTML=`
-      <div style="flex:1;">
-        <div class="track-card-name" style="${isDismissed?'font-style:italic;opacity:0.6;':''}">${escHtml(name)}</div>
-        <span class="track-card-status ${statusClass}">${statusText}</span>
-      </div>
-      <div class="track-card-score" style="${isDismissed?'opacity:0.4;':''}">${score!==null?Math.round(score)+'%':'\u2014'}</div>`;
-    card.addEventListener('click',()=>{
-      dayDrillIn(trackId);
-    });
-    dashboard.appendChild(card);
-  });
-
-  if(!dayAny||totalApplicable===0){
-    scoreArea.innerHTML=`
-      <div class="score-summary">
-        <div class="score-value day-total" style="color:var(--text-faint)">&mdash;</div>
-        <div class="score-label">nothing marked yet</div>
-      </div>`;
   }else{
-    const combined=(totalSuccess/totalApplicable)*100;
-    scoreArea.innerHTML=`
-      <div class="score-summary">
-        <div class="score-value day-total" style="color:${getScoreCSSColor(combined)}">${Math.round(combined)}%</div>
-        <div class="score-label">tentative</div>
-      </div>
-      <div class="score-bar-wrap"><div class="score-bar" style="width:${Math.min(combined,100)}%;background:${getScoreCSSColor(combined)};opacity:0.5"></div></div>`;
+    actionsEl.innerHTML='';
   }
+
+  renderDayNotes();
 }
 
-// ============================================================
-// DAY NAVIGATION
-// ============================================================
+function renderDayNotes(){
+  const el=document.getElementById('day-notes');
+  if(!store.notes.trim()){el.innerHTML='';return;}
+  el.innerHTML=`<div class="notes-readout"><div class="notes-title">NOTES</div>${escHtml(store.notes)}</div>`;
+}
+
 document.getElementById('prev-day').addEventListener('click',()=>{currentDate=addDays(currentDate,-1);renderDay();});
 document.getElementById('next-day').addEventListener('click',()=>{currentDate=addDays(currentDate,1);renderDay();});
-document.getElementById('current-date-label').addEventListener('click',()=>{currentDate=todayStr();renderDay();});
+document.getElementById('date-label').addEventListener('click',()=>{currentDate=todayStr();renderDay();});
 
 // ============================================================
-// HABITS PANEL — OVERVIEW + DRILL-DOWN
+// HABITS
 // ============================================================
-function renderHabitsPanel(){
-  const isOverview=habitsDrillTrack===null;
-  document.getElementById('habits-overview').style.display=isOverview?'block':'none';
-  document.getElementById('habits-drilldown').style.display=isOverview?'none':'block';
-  updateHabitsInput();
-  if(isOverview){renderTracksEdit();}
-  else{renderHabitsEdit();}
+function renderHabits(){
+  editItems=store.habits.map(h=>({name:h.name,header:h.header}));
+  document.getElementById('notes-input').value=store.notes;
+  document.getElementById('save-msg').textContent='';
+  renderEditList();
 }
 
-function habitsDrillIn(trackId){
-  habitsDrillTrack=trackId;
-  renderHabitsPanel();
-}
-function habitsDrillOut(){
-  habitsDrillTrack=null;
-  renderHabitsPanel();
-}
-
-document.getElementById('habits-back-btn').addEventListener('click',habitsDrillOut);
-document.getElementById('habits-track-title').addEventListener('click',()=>{
-  if(!habitsDrillTrack)return;
-  const currentName=store.trackNames[habitsDrillTrack]||'';
-  const newName=prompt('Rename track:',currentName);
-  if(newName!==null&&newName.trim().length>0){
-    store.trackNames[habitsDrillTrack]=newName.trim().slice(0,MAX_NAME_LENGTH);
-    saveStore(store);
-    document.getElementById('habits-track-title').textContent=store.trackNames[habitsDrillTrack];
-    showToast('Track renamed');
-  }
-});
-document.getElementById('habits-back-zone').addEventListener('click',habitsDrillOut);
-
-// Track color picker
-document.getElementById('habits-color-dot').addEventListener('click',(e)=>{
-  e.stopPropagation();
-  if(!habitsDrillTrack)return;
-  const popup=document.getElementById('track-color-popup');
-  const wasOpen=popup.classList.contains('show');
-  closeAllColorPopups();
-  if(!wasOpen){
-    popup.innerHTML=CK.map(k=>{
-      const c=gc(k);
-      const active=store.trackColors[habitsDrillTrack]===k?' active':'';
-      const border=k==='none'?'border-color:var(--text-faint);':'';
-      return`<div class="color-swatch${active}" data-c="${k}" style="background:${c.bg};${border}"></div>`;
-    }).join('');
-    popup.querySelectorAll('.color-swatch').forEach(sw=>{
-      sw.addEventListener('click',(ev)=>{
-        ev.stopPropagation();
-        store.trackColors[habitsDrillTrack]=sw.dataset.c;
-        saveStore(store);closeAllColorPopups();renderHabitsEdit();
-      });
-    });
-    popup.classList.add('show');openColorPopup=popup;
-  }
-});
-
-function renderHabitsEdit(){
-  if(habitsDrillTrack===null)return;
-  document.getElementById('habits-track-title').textContent=store.trackNames[habitsDrillTrack]||habitsDrillTrack;
-  
-  // Show color dot
-  const c=gc(store.trackColors[habitsDrillTrack]||'none');
-  const colorDot=document.getElementById('habits-color-dot');
-  if(colorDot){colorDot.style.background=c.bg;colorDot.style.borderColor=c.bg==='#16213e'?'var(--text-faint)':c.bg;}
-  
-  // Load notes
-  document.getElementById('track-notes-input').value=store.trackNotes[habitsDrillTrack]||'';
-  
-  const track=getTrack(habitsDrillTrack);
-  editHabits=track.habits.map(h=>({name:h.name}));
-  renderHabitsEditList();
-}
-
-function renderHabitsEditList(){
-  const list=document.getElementById('habits-edit-list');
+function renderEditList(){
+  const list=document.getElementById('edit-list');
   list.innerHTML='';
-  editHabits.forEach((h,i)=>{
+  if(editItems.length===0){
+    list.innerHTML=`<div class="empty-msg">Nothing here yet.<br>Type a name above and add it as a habit or a header.</div>`;
+    return;
+  }
+  editItems.forEach((h,i)=>{
     const div=document.createElement('div');
-    div.className='habit-edit-item';
+    div.className='edit-item'+(h.header?' is-header':'');
     div.setAttribute('data-idx',i);
     div.innerHTML=`
       <div class="drag-handle" data-idx="${i}">
         <svg viewBox="0 0 16 16" fill="currentColor"><circle cx="5" cy="3" r="1.5"/><circle cx="11" cy="3" r="1.5"/><circle cx="5" cy="8" r="1.5"/><circle cx="11" cy="8" r="1.5"/><circle cx="5" cy="13" r="1.5"/><circle cx="11" cy="13" r="1.5"/></svg>
       </div>
-      <input type="text" value="${escHtml(h.name)}" maxlength="${MAX_NAME_LENGTH}" placeholder="Habit name..." data-idx="${i}" class="habit-name-input">
-      <button class="delete-habit-btn" data-idx="${i}">&times;</button>`;
+      <input type="text" value="${escHtml(h.name)}" maxlength="${MAX_NAME_LENGTH}" placeholder="${h.header?'Header...':'Habit...'}" data-idx="${i}" class="item-name-input">
+      <button class="delete-btn" data-idx="${i}">&times;</button>`;
     list.appendChild(div);
   });
 
-  list.querySelectorAll('.habit-name-input').forEach(inp=>{
-    inp.addEventListener('input',()=>{editHabits[parseInt(inp.dataset.idx)].name=inp.value.slice(0,MAX_NAME_LENGTH);});
+  list.querySelectorAll('.item-name-input').forEach(inp=>{
+    inp.addEventListener('input',()=>{editItems[parseInt(inp.dataset.idx)].name=inp.value.slice(0,MAX_NAME_LENGTH);});
   });
-  list.querySelectorAll('.delete-habit-btn').forEach(btn=>{
-    btn.addEventListener('click',()=>{editHabits.splice(parseInt(btn.dataset.idx),1);renderHabitsEditList();});
+  list.querySelectorAll('.delete-btn').forEach(btn=>{
+    btn.addEventListener('click',()=>{
+      const idx=parseInt(btn.dataset.idx);
+      const it=editItems[idx];
+      const what=it.header?'header':'habit';
+      const name=it.name.trim()||'this '+what;
+      if(!confirm('Delete '+what+' \u201c'+name+'\u201d?'))return;
+      editItems.splice(idx,1);
+      renderEditList();
+    });
   });
   list.querySelectorAll('.drag-handle').forEach(handle=>{
     handle.addEventListener('touchstart',handleDragStart,{passive:false});
   });
-
-  document.getElementById('habits-save-msg').textContent='';
 }
 
-// ============================================================
-// SAVE HABITS (auto-pushes to today)
-// ============================================================
-// Bottom input bar — switches between add track / add habit
-function updateHabitsInput(){
-  const inp=document.getElementById('habits-input');
-  if(habitsDrillTrack===null){
-    inp.placeholder='New track...';
-    inp.maxLength=MAX_NAME_LENGTH;
-  }else{
-    inp.placeholder='New habit...';
-    inp.maxLength=MAX_NAME_LENGTH;
-  }
-  inp.value='';
-}
-
-document.getElementById('habits-add-btn').addEventListener('click',habitsAddAction);
-document.getElementById('habits-input').addEventListener('keydown',(e)=>{if(e.key==='Enter')habitsAddAction();});
-
-function habitsAddAction(){
-  const inp=document.getElementById('habits-input');
+function addItem(isHeader){
+  const inp=document.getElementById('add-input');
   const name=inp.value.trim();
-  if(!name)return;
-
-  if(habitsDrillTrack===null){
-    // Add track
-    const id=generateId();
-    const color=CK[(store.trackOrder.length+1)%CK.length]; // cycle through colors
-    store.trackOrder.push(id);store.trackNames[id]=name.slice(0,MAX_NAME_LENGTH);
-    store.trackColors[id]=color;
-    store.tracks[id]=defaultTrack();
-    saveStore(store);inp.value='';renderTracksEdit();
-    showToast('Track added');
-    habitsDrillIn(id);
-  }else{
-    // Add habit
-    if(!editHabits)return;
-    if(editHabits.length>=MAX_ITEMS){showToast('Max '+MAX_ITEMS+' habits');return;}
-    editHabits.push({name:name.slice(0,MAX_NAME_LENGTH)});
-    inp.value='';renderHabitsEditList();
-  }
+  if(!name){inp.focus();return;}
+  if(editItems.length>=MAX_ITEMS){showToast('Max '+MAX_ITEMS+' rows');return;}
+  editItems.push({name:name.slice(0,MAX_NAME_LENGTH),header:isHeader});
+  inp.value='';
+  renderEditList();
+  document.getElementById('save-msg').textContent='';
 }
+document.getElementById('add-habit-btn').addEventListener('click',()=>addItem(false));
+document.getElementById('add-header-btn').addEventListener('click',()=>addItem(true));
+document.getElementById('add-input').addEventListener('keydown',(e)=>{if(e.key==='Enter')addItem(false);});
 
-document.getElementById('save-habits-btn').addEventListener('click',()=>{
-  if(habitsDrillTrack===null)return;
-  const msgEl=document.getElementById('habits-save-msg');
-  if(editHabits.some(h=>h.name.trim()==='')){msgEl.textContent='All habits must have a name.';msgEl.style.color='var(--accent)';return;}
+document.getElementById('save-btn').addEventListener('click',()=>{
+  const msgEl=document.getElementById('save-msg');
+  if(editItems.some(h=>h.name.trim()==='')){
+    msgEl.textContent='Every row needs a name.';msgEl.style.color='var(--accent)';return;
+  }
+  const newHabits=editItems.map(h=>({name:h.name.trim(),header:h.header}));
 
-  const trackId=habitsDrillTrack;
-  const track=getTrack(trackId);
-  const oldHabits=track.habits;                 // live list before this edit
-  const newHabits=editHabits.map(h=>({name:h.name.trim()}));
-
-  // Remap every stored day's marks from old habit positions to new ones by
-  // name. Marks for deleted habits drop; new habits start unmarked. Finalized
-  // days render from their summary and are unaffected by this.
-  Object.keys(track.drafts).forEach(dateStr=>{
-    const d=track.drafts[dateStr];
-    if(!d||!Array.isArray(d.marks))return;
-    const oldMarks=d.marks;
-    d.marks=newHabits.map(h=>{
-      const oldIdx=oldHabits.findIndex(oh=>oh.name===h.name);
-      return (oldIdx!==-1&&oldMarks[oldIdx]!=null)?oldMarks[oldIdx]:null;
+  // Today and forward follow the edit; anything before today is history and is
+  // left exactly as it was recorded. Marks move by name, so renaming a habit
+  // starts it fresh and reordering keeps everything attached.
+  const today=todayStr();
+  Object.keys(store.days).forEach(dateStr=>{
+    if(dateStr<today)return;
+    const old=store.days[dateStr];
+    const newMarks=newHabits.map(h=>{
+      if(h.header)return null;
+      const oi=old.items.findIndex(o=>!o.header&&o.name===h.name);
+      return (oi!==-1&&old.marks[oi]!=null)?old.marks[oi]:null;
     });
+    if(newMarks.some(m=>m!==null)){
+      store.days[dateStr]={items:newHabits.map(h=>({name:h.name,header:h.header})),marks:newMarks};
+    }else{
+      delete store.days[dateStr];
+    }
   });
 
-  track.habits=newHabits;
-  // Save track notes
-  const notesVal=document.getElementById('track-notes-input').value.trim();
-  if(notesVal){store.trackNotes[trackId]=notesVal;}else{delete store.trackNotes[trackId];}
-  saveStore(store);
+  store.habits=newHabits;
+  store.notes=document.getElementById('notes-input').value;
+  saveStore();
   msgEl.textContent='Saved \u2713';msgEl.style.color='var(--green)';
-  showToast('Habits saved');
+  showToast('Changes saved');
 });
 
 // ============================================================
-// TOUCH DRAG REORDER
+// DRAG REORDER (touch)
 // ============================================================
 function handleDragStart(e){
   e.preventDefault();
   const handle=e.currentTarget;const idx=parseInt(handle.dataset.idx);
-  const item=handle.closest('.habit-edit-item');
-  const list=document.getElementById('habits-edit-list');
+  const item=handle.closest('.edit-item');
+  const list=document.getElementById('edit-list');
   const rect=item.getBoundingClientRect();const touch=e.touches[0];
   const ghost=item.cloneNode(true);
   ghost.style.position='fixed';ghost.style.width=rect.width+'px';
   ghost.style.left=rect.left+'px';ghost.style.top=rect.top+'px';
   ghost.style.zIndex='500';ghost.style.pointerEvents='none';
   ghost.style.opacity='0.9';ghost.style.boxShadow='0 8px 32px rgba(0,0,0,0.5)';
+  ghost.style.background='var(--surface)';
   ghost.style.transform='scale(1.03)';ghost.style.transition='none';
   document.body.appendChild(ghost);item.style.opacity='0.3';
-  const offsetY=touch.clientY-rect.top;let currentIdx=idx;
+  const offsetY=touch.clientY-rect.top;const currentIdx=idx;
 
   function onTouchMove(ev){
-    ev.preventDefault();const t=ev.touches[0];
-    ghost.style.top=(t.clientY-offsetY)+'px';
-    const allItems=Array.from(list.querySelectorAll('.habit-edit-item'));
-    allItems.forEach(it=>it.classList.remove('drag-over-above','drag-over-below'));
-    for(let i=0;i<allItems.length;i++){
-      const r=allItems[i].getBoundingClientRect();const midY=r.top+r.height/2;
-      if(t.clientY>=r.top&&t.clientY<=r.bottom){
-        if(i!==currentIdx){if(t.clientY<midY)allItems[i].classList.add('drag-over-above');else allItems[i].classList.add('drag-over-below');}
-        break;
-      }
-    }
+    ev.preventDefault();
+    ghost.style.top=(ev.touches[0].clientY-offsetY)+'px';
   }
   function onTouchEnd(ev){
     document.removeEventListener('touchmove',onTouchMove);
     document.removeEventListener('touchend',onTouchEnd);
     ghost.remove();item.style.opacity='';
-    const allItems=Array.from(list.querySelectorAll('.habit-edit-item'));
-    allItems.forEach(it=>it.classList.remove('drag-over-above','drag-over-below'));
+    const allItems=Array.from(list.querySelectorAll('.edit-item'));
     const t=ev.changedTouches[0];let dropIdx=currentIdx;
     for(let i=0;i<allItems.length;i++){
       const r=allItems[i].getBoundingClientRect();
       if(t.clientY>=r.top&&t.clientY<=r.bottom){dropIdx=i;break;}
       if(i===allItems.length-1&&t.clientY>r.bottom)dropIdx=allItems.length-1;
-    }
-    if(dropIdx!==currentIdx){const[moved]=editHabits.splice(currentIdx,1);editHabits.splice(dropIdx,0,moved);renderHabitsEditList();}
-  }
-  document.addEventListener('touchmove',onTouchMove,{passive:false});
-  document.addEventListener('touchend',onTouchEnd);
-}
-
-// ============================================================
-// TRACKS EDIT (now inside Habits tab with drill-down)
-// ============================================================
-function renderTracksEdit(){
-  const list=document.getElementById('tracks-edit-list');
-  list.innerHTML='';
-  store.trackOrder.forEach((id,i)=>{
-    const name=store.trackNames[id]||id;
-    const track=getTrack(id);
-    const habitCount=track.habits.length;
-    const c=gc(store.trackColors[id]||'none');
-    const div=document.createElement('div');
-    div.className='track-edit-item';
-    div.setAttribute('data-idx',i);
-    div.style.background=c.bg;div.style.color=c.text;
-    div.innerHTML=`
-      <div class="drag-handle track-drag-handle" data-idx="${i}">
-        <svg viewBox="0 0 16 16" fill="currentColor"><circle cx="5" cy="3" r="1.5"/><circle cx="11" cy="3" r="1.5"/><circle cx="5" cy="8" r="1.5"/><circle cx="11" cy="8" r="1.5"/><circle cx="5" cy="13" r="1.5"/><circle cx="11" cy="13" r="1.5"/></svg>
-      </div>
-      <span style="flex:1;font-family:var(--mono);font-size:14px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escHtml(name)}</span>
-      <span class="track-habit-count">${habitCount} habit${habitCount!==1?'s':''}</span>
-      <button class="delete-track-btn" data-track-id="${id}">&times;</button>`;
-
-    // Click card to drill into habit editor (but not on buttons or drag handle)
-    div.addEventListener('click',(e)=>{
-      if(e.target.closest('.drag-handle')||e.target.closest('.delete-track-btn'))return;
-      habitsDrillIn(id);
-    });
-    list.appendChild(div);
-  });
-
-  list.querySelectorAll('.delete-track-btn').forEach(btn=>{
-    btn.addEventListener('click',(e)=>{
-      e.stopPropagation();
-      const id=btn.dataset.trackId;
-      if(store.trackOrder.length<=1){showToast('Need at least one track');return;}
-      if(!confirm(`Delete track "${store.trackNames[id]}"? All its data will be lost.`))return;
-      delete store.tracks[id];delete store.trackNames[id];delete store.trackNotes[id];
-      store.trackOrder=store.trackOrder.filter(t=>t!==id);
-      if(dayDrillTrack===id)dayDrillTrack=null;
-      if(habitsDrillTrack===id)habitsDrillTrack=null;
-      saveStore(store);renderTracksEdit();
-      showToast('Track deleted');
-    });
-  });
-
-  list.querySelectorAll('.track-drag-handle').forEach(handle=>{
-    handle.addEventListener('touchstart',handleTrackDragStart,{passive:false});
-  });
-}
-
-// ============================================================
-// TRACK DRAG REORDER
-// ============================================================
-function handleTrackDragStart(e){
-  e.preventDefault();
-  const handle=e.currentTarget;const idx=parseInt(handle.dataset.idx);
-  const item=handle.closest('.track-edit-item');
-  const list=document.getElementById('tracks-edit-list');
-  const rect=item.getBoundingClientRect();const touch=e.touches[0];
-  const ghost=item.cloneNode(true);
-  ghost.style.position='fixed';ghost.style.width=rect.width+'px';
-  ghost.style.left=rect.left+'px';ghost.style.top=rect.top+'px';
-  ghost.style.zIndex='500';ghost.style.pointerEvents='none';
-  ghost.style.opacity='0.9';ghost.style.boxShadow='0 8px 32px rgba(0,0,0,0.5)';
-  ghost.style.transform='scale(1.03)';ghost.style.transition='none';
-  document.body.appendChild(ghost);item.style.opacity='0.3';
-  const offsetY=touch.clientY-rect.top;let currentIdx=idx;
-
-  function onTouchMove(ev){
-    ev.preventDefault();const t=ev.touches[0];
-    ghost.style.top=(t.clientY-offsetY)+'px';
-    const allItems=Array.from(list.querySelectorAll('.track-edit-item'));
-    allItems.forEach(it=>it.classList.remove('drag-over-above','drag-over-below'));
-    for(let i=0;i<allItems.length;i++){
-      const r=allItems[i].getBoundingClientRect();const midY=r.top+r.height/2;
-      if(t.clientY>=r.top&&t.clientY<=r.bottom){
-        if(i!==currentIdx){if(t.clientY<midY)allItems[i].classList.add('drag-over-above');else allItems[i].classList.add('drag-over-below');}
-        break;
-      }
-    }
-  }
-  function onTouchEnd(ev){
-    document.removeEventListener('touchmove',onTouchMove);
-    document.removeEventListener('touchend',onTouchEnd);
-    ghost.remove();item.style.opacity='';
-    const allItems=Array.from(list.querySelectorAll('.track-edit-item'));
-    allItems.forEach(it=>it.classList.remove('drag-over-above','drag-over-below'));
-    const t=ev.changedTouches[0];let dropIdx=currentIdx;
-    for(let i=0;i<allItems.length;i++){
-      const r=allItems[i].getBoundingClientRect();
-      if(t.clientY>=r.top&&t.clientY<=r.bottom){dropIdx=i;break;}
-      if(i===allItems.length-1&&t.clientY>r.bottom)dropIdx=allItems.length-1;
+      if(i===0&&t.clientY<r.top)dropIdx=0;
     }
     if(dropIdx!==currentIdx){
-      const[moved]=store.trackOrder.splice(currentIdx,1);
-      store.trackOrder.splice(dropIdx,0,moved);
-      saveStore(store);renderTracksEdit();
+      const[moved]=editItems.splice(currentIdx,1);
+      editItems.splice(dropIdx,0,moved);
+      renderEditList();
     }
   }
   document.addEventListener('touchmove',onTouchMove,{passive:false});
@@ -1484,38 +784,70 @@ function handleTrackDragStart(e){
 }
 
 // ============================================================
-// CALENDAR (shows final + tentative with dashed border)
+// PASTE LIST
+// ============================================================
+document.getElementById('paste-btn').addEventListener('click',()=>{
+  document.getElementById('paste-text').value='';
+  document.getElementById('paste-msg').textContent='';
+  document.getElementById('paste-modal').classList.add('show');
+});
+document.getElementById('paste-cancel').addEventListener('click',()=>{document.getElementById('paste-modal').classList.remove('show');});
+document.getElementById('paste-modal').addEventListener('click',(e)=>{
+  if(e.target===document.getElementById('paste-modal'))document.getElementById('paste-modal').classList.remove('show');
+});
+
+document.getElementById('paste-confirm').addEventListener('click',()=>{
+  const raw=document.getElementById('paste-text').value;
+  const msgEl=document.getElementById('paste-msg');
+  let headers=0,habits=0;
+
+  raw.split('\n').forEach(line=>{
+    let s=line.trim();
+    if(s.length===0)return;
+    if(editItems.length>=MAX_ITEMS)return;
+    if(s.startsWith('#')){
+      const name=s.replace(/^#+\s*/,'').trim();
+      if(!name)return;
+      editItems.push({name:name.slice(0,MAX_NAME_LENGTH),header:true});
+      headers++;
+      return;
+    }
+    // Strip bullets, numbering and checkboxes so a list copied from anywhere
+    // else lands clean.
+    s=s.replace(/^[\u2022\u2023\u25E6\u2043\u2219\u25AA\u25AB\u25CF\u25CB\u2013\u2014\u2010\u2011\u2012\u00B7\u00BB\u203A\u2794\u279C\u27A4\u25B6\u25B8\u25BA\u27A2\uFE63\uFF0D\u2796\u2015\u23AF\-\*\>\~]+\s*/,'');
+    s=s.replace(/^\d+[\.\)\:\-]\s*/,'');
+    s=s.replace(/^\[.\]\s*/,'');
+    s=s.trim();
+    if(!s)return;
+    editItems.push({name:s.slice(0,MAX_NAME_LENGTH),header:false});
+    habits++;
+  });
+
+  if(headers===0&&habits===0){
+    msgEl.textContent='Nothing to add.';msgEl.style.color='var(--accent)';return;
+  }
+  document.getElementById('paste-modal').classList.remove('show');
+  renderEditList();
+  document.getElementById('save-msg').textContent='Not saved yet.';
+  document.getElementById('save-msg').style.color='var(--yellow)';
+  showToast(habits+' habit'+(habits!==1?'s':'')+', '+headers+' header'+(headers!==1?'s':'')+' added');
+});
+
+// ============================================================
+// CALENDAR
 // ============================================================
 let calMonth=new Date().getMonth();let calYear=new Date().getFullYear();
 
+function getEndDate(){return addDays(store.settings.startDate,store.settings.weeks*7);}
+
 function renderCalendar(){
   document.getElementById('cal-range-label').textContent=formatDate(store.settings.startDate)+' \u2192 '+formatDate(getEndDate())+' ('+store.settings.weeks+'w)';
-  renderLegend('cal-legend');renderCalGrid();
-}
-
-function getScoreForDateCal(dateStr){
-  // Locked days read straight from the stored summary → solid border.
-  const fin=store.finalized&&store.finalized[dateStr];
-  if(fin){
-    if(fin.total===null)return null;     // locked but all n/a → no score shown
-    return{score:fin.total,isFinal:true};
-  }
-  // Still open (today / yesterday) → compute live, dashed border. Same rule as
-  // the day view: unmarked habits count as misses, 'na' is excluded.
-  if(!dayHasAnyMark(dateStr))return null;
-  let totalSuccess=0,totalApplicable=0;
-  for(const id of store.trackOrder){
-    const track=getTrack(id);
-    if(track.habits.length===0)continue;
-    const marks=getMarksForDate(id,dateStr);
-    track.habits.forEach((h,i)=>{
-      if(marks[i]==='na')return;
-      totalApplicable++;
-      if(marks[i]==='s')totalSuccess++;
-    });
-  }
-  if(totalApplicable===0)return null;
-  return{score:(totalSuccess/totalApplicable)*100,isFinal:false};
+  const s=store.settings;
+  document.getElementById('cal-legend').innerHTML=
+    `<div class="legend-item"><div class="legend-dot" style="background:var(--green)"></div> \u2265${s.thresh1}%</div>
+     <div class="legend-item"><div class="legend-dot" style="background:var(--yellow)"></div> \u2265${s.thresh2}%</div>
+     <div class="legend-item"><div class="legend-dot" style="background:var(--accent)"></div> <${s.thresh2}%</div>`;
+  renderCalGrid();
 }
 
 function renderCalGrid(){
@@ -1525,48 +857,28 @@ function renderCalGrid(){
   ['S','M','T','W','T','F','S'].forEach(d=>{const hdr=document.createElement('div');hdr.className='cal-header-cell';hdr.textContent=d;grid.appendChild(hdr);});
   const firstDay=new Date(calYear,calMonth,1).getDay();
   const daysInMonth=new Date(calYear,calMonth+1,0).getDate();
-  const today=todayStr();const rangeStart=store.settings.startDate;const rangeEnd=getEndDate();
-  const totalCells=42;
-  for(let i=0;i<totalCells;i++){
+  const today=todayStr(),rangeStart=store.settings.startDate,rangeEnd=getEndDate();
+
+  for(let i=0;i<42;i++){
     const day=i-firstDay+1;const cell=document.createElement('div');
     if(i<firstDay||day>daysInMonth){cell.className='cal-cell empty';grid.appendChild(cell);continue;}
     const dateStr=`${calYear}-${String(calMonth+1).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
     const inRange=dateStr>=rangeStart&&dateStr<=rangeEnd;
-    const isFuture=dateStr>today;
-    const result=getScoreForDateCal(dateStr);
+    const score=scoreForDate(dateStr);
 
     if(!inRange){cell.className='cal-cell out-of-range';cell.textContent=day;}
-    else if(result!==null){
-      const colorCat=getScoreColor(result.score);
-      const bgColor=colorCat==='good'?'rgba(78,204,163,0.75)':colorCat==='warn'?'rgba(240,192,64,0.75)':'rgba(233,69,96,0.75)';
+    else if(score!==null){
+      const cat=getScoreColor(score);
       cell.className='cal-cell scored';
-      if(result.isFinal){
-        cell.style.background=bgColor;
-      }else{
-        cell.style.background=bgColor.replace('0.75','0.35');
-        cell.style.border='2px dashed '+( colorCat==='good'?'var(--green)':colorCat==='warn'?'var(--yellow)':'var(--accent)');
-      }
-      cell.innerHTML=`<span>${day}</span><span class="cal-score">${Math.round(result.score)}%</span>`;
-    }else if(isFuture||dateStr===today){cell.className='cal-cell future';cell.textContent=day;}
-    else{cell.className='cal-cell missed';cell.textContent=day;}
-    cell.addEventListener('click',()=>goToDay(dateStr));
+      cell.style.background=cat==='good'?'rgba(78,204,163,0.75)':cat==='warn'?'rgba(240,192,64,0.75)':'rgba(233,69,96,0.75)';
+      cell.innerHTML=`<span>${day}</span><span class="cal-score">${Math.round(score)}%</span>`;
+    }
+    else if(dateStr>=today){cell.className='cal-cell future';cell.textContent=day;}
+    else{cell.className='cal-cell unmarked';cell.textContent=day;}
+
+    cell.addEventListener('click',()=>{currentDate=dateStr;activateTab('today');});
     grid.appendChild(cell);
   }
-}
-
-// Open a specific date on the Day tab (used by calendar taps).
-function goToDay(dateStr){
-  currentDate=dateStr;
-  dayDrillTrack=null;
-  mainMode='mark';
-  activateTab('main');
-}
-
-function renderLegend(id){
-  const el=document.getElementById(id);const s=store.settings;
-  el.innerHTML=`<div class="legend-item"><div class="legend-dot" style="background:var(--green)"></div> \u2265${s.thresh1}%</div>
-    <div class="legend-item"><div class="legend-dot" style="background:var(--yellow)"></div> \u2265${s.thresh2}%</div>
-    <div class="legend-item"><div class="legend-dot" style="background:var(--accent)"></div> <${s.thresh2}%</div>`;
 }
 
 document.getElementById('cal-prev-month').addEventListener('click',()=>{calMonth--;if(calMonth<0){calMonth=11;calYear--;}renderCalGrid();});
@@ -1577,16 +889,10 @@ document.getElementById('cal-next-month').addEventListener('click',()=>{calMonth
 // ============================================================
 function loadSettings(){
   const s=store.settings;
-  document.getElementById('set-start-date').value=s.startDate||todayStr();
-  document.getElementById('set-weeks').value=s.weeks||12;
-  document.getElementById('set-thresh1').value=s.thresh1||80;
-  document.getElementById('set-thresh2').value=s.thresh2||50;
-  updateSettingsUI();
-}
-
-function updateSettingsUI(){
-  document.getElementById('thresh1-label').textContent='Green above (%)';
-  document.getElementById('color-explain').textContent='Green \u2265 first threshold, yellow \u2265 second, red below second';
+  document.getElementById('set-start-date').value=s.startDate;
+  document.getElementById('set-weeks').value=s.weeks;
+  document.getElementById('set-thresh1').value=s.thresh1;
+  document.getElementById('set-thresh2').value=s.thresh2;
 }
 
 document.getElementById('save-settings-btn').addEventListener('click',()=>{
@@ -1594,109 +900,20 @@ document.getElementById('save-settings-btn').addEventListener('click',()=>{
   store.settings.weeks=parseInt(document.getElementById('set-weeks').value)||12;
   store.settings.thresh1=parseInt(document.getElementById('set-thresh1').value)||80;
   store.settings.thresh2=parseInt(document.getElementById('set-thresh2').value)||50;
-  saveStore(store);showToast('Settings saved');
+  saveStore();showToast('Settings saved');
 });
 
-document.getElementById('clear-marks-btn').addEventListener('click',()=>{
-  if(confirm('Clear ALL marks on ALL days? This deletes every recorded mark and locked score but keeps your habits, tracks, and settings. This cannot be undone.')){
-    clearAllMarks();
-    dayDrillTrack=null;
-    showToast('All marks cleared');
-    renderDay();
-  }
+document.getElementById('erase-history-btn').addEventListener('click',()=>{
+  const n=Object.keys(store.days).length;
+  if(n===0){showToast('No history to erase');return;}
+  if(!confirm('Delete '+n+' recorded day'+(n!==1?'s':'')+'? Your habit list stays. This can\u2019t be undone.'))return;
+  store.days={};saveStore();showToast('History erased');renderDay();
 });
 
-document.getElementById('clear-btn').addEventListener('click',()=>{
-  if(confirm('Delete ALL data? This cannot be undone.')){
-    store=defaultStore();saveStore(store);showToast('All data cleared');
-    dayDrillTrack=null;habitsDrillTrack=null;
-    renderDay();loadSettings();
-  }
-});
-
-// ============================================================
-// GLOBAL EXPORT / IMPORT (clipboard, human-readable)
-// ============================================================
-document.getElementById('export-btn').addEventListener('click',()=>{
-  let output='';
-  store.trackOrder.forEach(id=>{
-    const track=getTrack(id);
-    const name=store.trackNames[id]||id;
-    if(output.length>0)output+='\n';
-    output+='# '+name+'\n';
-    track.habits.forEach(h=>{output+=h.name+'\n';});
-  });
-  if(output.length===0){showToast('Nothing to export');return;}
-  if(navigator.clipboard&&navigator.clipboard.writeText){
-    navigator.clipboard.writeText(output.trim()).then(()=>{showToast('Copied to clipboard');}).catch(()=>{showToast('Copy failed');});
-  }else{
-    showToast('Clipboard not available');
-  }
-});
-
-document.getElementById('global-import-btn').addEventListener('click',()=>{
-  document.getElementById('global-import-text').value='';
-  document.getElementById('global-import-msg').textContent='';
-  document.getElementById('global-import-msg').style.color='';
-  document.getElementById('global-import-modal').classList.add('show');
-});
-
-document.getElementById('global-import-cancel').addEventListener('click',()=>{document.getElementById('global-import-modal').classList.remove('show');});
-document.getElementById('global-import-modal').addEventListener('click',(e)=>{if(e.target===document.getElementById('global-import-modal'))document.getElementById('global-import-modal').classList.remove('show');});
-
-document.getElementById('global-import-confirm').addEventListener('click',()=>{
-  const raw=document.getElementById('global-import-text').value;
-  const msgEl=document.getElementById('global-import-msg');
-  const lines=raw.split('\n');
-
-  let currentTrackId=null;
-  let tracksCreated=0,habitsAdded=0;
-
-  lines.forEach(line=>{
-    let s=line.trim();
-    if(s.startsWith('#')){
-      const name=s.replace(/^#+\s*/,'').trim();
-      if(name.length===0)return;
-      let existingId=null;
-      for(const id of store.trackOrder){
-        if((store.trackNames[id]||id).toLowerCase()===name.toLowerCase()){existingId=id;break;}
-      }
-      if(existingId){
-        currentTrackId=existingId;
-      }else{
-        const id=generateId();
-        const color=CK[(store.trackOrder.length+1)%CK.length];
-        store.trackOrder.push(id);store.trackNames[id]=name.slice(0,MAX_NAME_LENGTH);
-        store.trackColors[id]=color;
-        store.tracks[id]=defaultTrack();
-        currentTrackId=id;
-        tracksCreated++;
-      }
-      return;
-    }
-    s=s.replace(/^[\u2022\u2023\u25E6\u2043\u2219\u25AA\u25AB\u25CF\u25CB\u2013\u2014\u2010\u2011\u2012\u00B7\u00BB\u203A\u2794\u279C\u27A4\u25B6\u25B8\u25BA\u27A2\uFE63\uFF0D\u2796\u2015\u23AF\-\*\>\~]+\s*/,'');
-    s=s.replace(/^\d+[\.\)\:\-]\s*/,'');
-    s=s.replace(/^\[.\]\s*/,'');
-    s=s.trim();
-    if(s.length===0||!currentTrackId)return;
-
-    const track=getTrack(currentTrackId);
-    if(!track.habits.some(h=>h.name.toLowerCase()===s.toLowerCase())){
-      if(track.habits.length<MAX_ITEMS){
-        track.habits.push({name:s.slice(0,MAX_NAME_LENGTH)});
-        habitsAdded++;
-      }
-    }
-  });
-
-  if(tracksCreated===0&&habitsAdded===0){
-    msgEl.textContent='Nothing new to import.';msgEl.style.color='var(--accent)';return;
-  }
-
-  saveStore(store);
-  document.getElementById('global-import-modal').classList.remove('show');
-  showToast(tracksCreated+' track'+(tracksCreated!==1?'s':'')+', '+habitsAdded+' habit'+(habitsAdded!==1?'s':'')+' added');
-  renderDay();
+document.getElementById('start-over-btn').addEventListener('click',()=>{
+  if(!confirm('Delete everything \u2014 your habit list and all recorded days? This can\u2019t be undone.'))return;
+  store=defaultStore();saveStore();showToast('Everything deleted');
+  currentDate=todayStr();loadSettings();renderDay();
 });
 
 // ============================================================
@@ -1708,14 +925,13 @@ function showToast(msg){const t=document.getElementById('toast');t.textContent=m
 // ============================================================
 // INIT
 // ============================================================
-autoSnapshotOldDays();
-activateTab('main');
+activateTab('today');
 
-// A home-screen PWA can sit open for days without reloading, so sweep again
-// whenever it comes back to the foreground.
+// A home-screen PWA can sit open across midnight, so re-render on return in
+// case "today" moved underneath us.
 document.addEventListener('visibilitychange',()=>{
   if(document.visibilityState!=='visible')return;
-  if(autoSnapshotOldDays()>0&&document.getElementById('panel-day').classList.contains('active'))renderDay();
+  if(document.getElementById('panel-today').classList.contains('active'))renderDay();
 });
 
 if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{});}

@@ -288,7 +288,7 @@ html, body {
    than over it; the textarea is then sized to whatever room is left. */
 .modal-overlay.top-anchor { align-items: flex-start; padding-top: 14px; }
 #edit-modal .modal { max-height: none; padding: 20px; }
-#edit-modal textarea { min-height: 90px; margin-bottom: 6px; resize: none; }
+#edit-modal textarea { min-height: 90px; margin-bottom: 6px; resize: none; line-height: 1.5; overflow-y: auto; }
 .char-count {
   font-family: var(--mono); font-size: 11px; color: var(--text-faint);
   text-align: right; margin-bottom: 12px;
@@ -823,20 +823,46 @@ function updateEditCount(){
   emCount.classList.toggle('near',n>=MAX_NAME_LENGTH-40&&n<MAX_NAME_LENGTH);
 }
 
-// Fill whatever the keyboard leaves over. visualViewport.height shrinks when
-// the keyboard opens, so the box sizes itself against the room actually there.
+// The box is only ever as tall as MAX_NAME_LENGTH actually needs. It starts
+// small, grows as you type, stops at the cap, and shrinks below it if the
+// keyboard leaves less room than that.
+function editCapHeight(){
+  const cs=getComputedStyle(emText);
+  const lineH=parseFloat(cs.lineHeight)||Math.round(parseFloat(cs.fontSize)*1.5);
+  const padY=parseFloat(cs.paddingTop)+parseFloat(cs.paddingBottom)
+            +parseFloat(cs.borderTopWidth)+parseFloat(cs.borderBottomWidth);
+  // Measure the real character width of the real font rather than guessing.
+  let charW=parseFloat(cs.fontSize)*0.6;
+  try{
+    const ctx=(editCapHeight._c||(editCapHeight._c=document.createElement('canvas'))).getContext('2d');
+    ctx.font=cs.fontSize+' '+cs.fontFamily;
+    const m=ctx.measureText('MMMMMMMMMM').width/10;
+    if(m>0)charW=m;
+  }catch{}
+  const inner=emText.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight);
+  const perLine=Math.max(10,Math.floor(inner/charW));
+  // One spare line, since word wrap leaves ragged ends rather than filling.
+  const lines=Math.ceil(MAX_NAME_LENGTH/perLine)+1;
+  return Math.round(lines*lineH+padY);
+}
+
 function sizeEditModal(){
   if(!emOverlay.classList.contains('show'))return;
   const vv=window.visualViewport;
   const vh=vv?vv.height:window.innerHeight;
   const vTop=vv?vv.offsetTop:0;
   const modal=emOverlay.querySelector('.modal');
+
+  emText.style.height='auto';
   const boxRect=emText.getBoundingClientRect();
-  // Space between the bottom of the textarea and the bottom of the modal —
-  // counter and buttons — stays constant however tall the textarea gets.
+  // Distance from the textarea's bottom to the modal's — counter and buttons.
   const below=modal.getBoundingClientRect().bottom-boxRect.bottom;
-  const avail=vh-(boxRect.top-vTop)-below-14;
-  emText.style.height=Math.max(90,avail)+'px';
+  const room=vh-(boxRect.top-vTop)-below-14;
+
+  const minH=90;
+  const capH=editCapHeight();
+  const wanted=Math.max(minH,emText.scrollHeight);
+  emText.style.height=Math.max(minH,Math.min(wanted,capH,Math.max(minH,room)))+'px';
 }
 
 function openEditModal(mode,idx){
@@ -881,6 +907,7 @@ emText.addEventListener('input',()=>{
     try{emText.setSelectionRange(pos,pos);}catch{}
   }
   updateEditCount();
+  sizeEditModal();
 });
 
 document.getElementById('edit-done').addEventListener('click',()=>{

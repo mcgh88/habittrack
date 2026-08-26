@@ -165,13 +165,6 @@ html, body {
 
 /* ---- HABITS: ADD CONTROLS ---- */
 .add-block { margin-bottom: 20px; }
-.add-block input {
-  width: 100%; background: var(--bg); border: 1px solid var(--text-faint);
-  color: var(--text); font-family: var(--mono); font-size: 13px;
-  padding: 11px 12px; border-radius: 8px; outline: none; margin-bottom: 8px;
-}
-.add-block input:focus { border-color: var(--accent); }
-.add-block input::placeholder { color: var(--text-faint); }
 .add-buttons { display: flex; gap: 8px; }
 .add-buttons .btn { flex: 1; }
 
@@ -187,17 +180,16 @@ html, body {
   display: flex; align-items: center; touch-action: none; flex-shrink: 0;
 }
 .drag-handle svg { width: 16px; height: 16px; }
-.edit-item input[type="text"] {
-  flex: 1; background: var(--bg); border: 1px solid var(--text-faint);
-  color: var(--text); font-family: var(--mono); font-size: 13px;
-  padding: 8px 10px; border-radius: 8px; outline: none; min-width: 0;
+/* Rows are read-only text now. Tapping one opens the edit modal, so a long
+   name wraps and stays readable instead of scrolling out of a one-line box. */
+.edit-item .item-name {
+  flex: 1; min-width: 0; color: var(--text);
+  font-family: var(--mono); font-size: 13px; line-height: 1.5;
+  padding: 4px 2px; word-break: break-word;
+  cursor: pointer; transition: opacity 0.15s;
 }
-.edit-item input[type="text"]:focus { border-color: var(--accent); }
-.edit-item.is-header input[type="text"] {
-  background: none; border-color: transparent;
-  font-weight: 700; letter-spacing: 0.5px; padding-left: 2px;
-}
-.edit-item.is-header input[type="text"]:focus { border-color: var(--accent); background: var(--bg); padding-left: 10px; }
+.edit-item .item-name:active { opacity: 0.55; }
+.edit-item.is-header .item-name { font-weight: 700; letter-spacing: 0.5px; }
 .edit-item .delete-btn {
   background: none; border: none; color: var(--text-faint);
   font-size: 18px; cursor: pointer; padding: 4px 8px; flex-shrink: 0;
@@ -291,6 +283,18 @@ html, body {
 .modal textarea:focus { border-color: var(--accent); }
 .modal-msg { font-family: var(--mono); font-size: 12px; padding: 8px 0 0; min-height: 20px; }
 .modal-buttons { display: flex; gap: 8px; }
+
+/* The edit modal sits near the top so the keyboard opens beneath it rather
+   than over it; the textarea is then sized to whatever room is left. */
+.modal-overlay.top-anchor { align-items: flex-start; padding-top: 14px; }
+#edit-modal .modal { max-height: none; padding: 20px; }
+#edit-modal textarea { min-height: 90px; margin-bottom: 6px; resize: none; }
+.char-count {
+  font-family: var(--mono); font-size: 11px; color: var(--text-faint);
+  text-align: right; margin-bottom: 12px;
+}
+.char-count.near { color: var(--yellow); }
+.char-count.at { color: var(--accent); }
 .panel::-webkit-scrollbar { width: 4px; }
 .panel::-webkit-scrollbar-thumb { background: var(--text-faint); border-radius: 2px; }
 input[type="date"] { -webkit-appearance: none; }
@@ -345,7 +349,6 @@ input[type="date"] { -webkit-appearance: none; }
     </div>
   </div>
   <div class="add-block">
-    <input type="text" id="add-input" placeholder="Name..." autocomplete="off">
     <div class="add-buttons">
       <button class="btn btn-sm btn-outline" id="add-habit-btn">+ Habit</button>
       <button class="btn btn-sm btn-outline" id="add-header-btn">+ Header</button>
@@ -409,6 +412,19 @@ input[type="date"] { -webkit-appearance: none; }
   </div>
 </div>
 
+<!-- EDIT MODAL -->
+<div class="modal-overlay top-anchor" id="edit-modal">
+  <div class="modal">
+    <h2 id="edit-modal-title">Habit</h2>
+    <textarea id="edit-modal-text" placeholder="Name..." autocomplete="off" autocapitalize="sentences"></textarea>
+    <div class="char-count" id="edit-modal-count"></div>
+    <div class="modal-buttons">
+      <button class="btn btn-outline btn-block" id="edit-cancel">Cancel</button>
+      <button class="btn btn-green btn-block" id="edit-done">Done</button>
+    </div>
+  </div>
+</div>
+
 <!-- PASTE MODAL -->
 <div class="modal-overlay" id="paste-modal">
   <div class="modal">
@@ -427,7 +443,7 @@ input[type="date"] { -webkit-appearance: none; }
 
 <script>
 const MAX_ITEMS = 60;
-const MAX_NAME_LENGTH = 200;
+const MAX_NAME_LENGTH = 300;
 const STORAGE_KEY = 'habittrack_flat';
 
 // Header text colors — the original track palette, with 'none' meaning the
@@ -722,7 +738,7 @@ function renderEditList(){
       <div class="drag-handle" data-idx="${i}">
         <svg viewBox="0 0 16 16" fill="currentColor"><circle cx="5" cy="3" r="1.5"/><circle cx="11" cy="3" r="1.5"/><circle cx="5" cy="8" r="1.5"/><circle cx="11" cy="8" r="1.5"/><circle cx="5" cy="13" r="1.5"/><circle cx="11" cy="13" r="1.5"/></svg>
       </div>
-      <input type="text" value="${escHtml(h.name)}" maxlength="${MAX_NAME_LENGTH}" placeholder="${h.header?'Header...':'Habit...'}" data-idx="${i}" class="item-name-input"${h.header?` style="color:${colorHex(h.color)}"`:''}>
+      <div class="item-name" data-idx="${i}"${h.header?` style="color:${colorHex(h.color)}"`:''}>${escHtml(h.name)}</div>
       ${dot}
       <button class="delete-btn" data-idx="${i}">&times;</button>`;
     if(h.header)div.style.borderBottomColor=ruleColor(h.color);
@@ -755,8 +771,8 @@ function renderEditList(){
     });
   });
 
-  list.querySelectorAll('.item-name-input').forEach(inp=>{
-    inp.addEventListener('input',()=>{editItems[parseInt(inp.dataset.idx)].name=inp.value.slice(0,MAX_NAME_LENGTH);});
+  list.querySelectorAll('.item-name').forEach(el=>{
+    el.addEventListener('click',()=>openEditModal('edit',parseInt(el.dataset.idx)));
   });
   list.querySelectorAll('.delete-btn').forEach(btn=>{
     btn.addEventListener('click',()=>{
@@ -786,19 +802,111 @@ function markUnsaved(){
   el.textContent='Not saved yet.';el.style.color='var(--yellow)';
 }
 
-function addItem(isHeader){
-  const inp=document.getElementById('add-input');
-  const name=inp.value.trim();
-  if(!name){inp.focus();return;}
-  if(editItems.length>=MAX_ITEMS){showToast('Max '+MAX_ITEMS+' rows');return;}
-  editItems.push({name:name.slice(0,MAX_NAME_LENGTH),header:isHeader,color:'none'});
-  inp.value='';
-  renderEditList();
-  document.getElementById('save-msg').textContent='';
+// ============================================================
+// EDIT MODAL — the one place a name gets typed
+// ============================================================
+// Adding and editing share this modal. Done writes to editItems only; the
+// green Save changes button is still the only thing that touches storage.
+let editModalMode=null;   // 'add-habit' | 'add-header' | 'edit'
+let editModalIdx=null;
+
+const emOverlay=document.getElementById('edit-modal');
+const emText=document.getElementById('edit-modal-text');
+const emTitle=document.getElementById('edit-modal-title');
+const emCount=document.getElementById('edit-modal-count');
+emText.maxLength=MAX_NAME_LENGTH;
+
+function updateEditCount(){
+  const n=emText.value.length;
+  emCount.textContent=n+' / '+MAX_NAME_LENGTH;
+  emCount.classList.toggle('at',n>=MAX_NAME_LENGTH);
+  emCount.classList.toggle('near',n>=MAX_NAME_LENGTH-40&&n<MAX_NAME_LENGTH);
 }
-document.getElementById('add-habit-btn').addEventListener('click',()=>addItem(false));
-document.getElementById('add-header-btn').addEventListener('click',()=>addItem(true));
-document.getElementById('add-input').addEventListener('keydown',(e)=>{if(e.key==='Enter')addItem(false);});
+
+// Fill whatever the keyboard leaves over. visualViewport.height shrinks when
+// the keyboard opens, so the box sizes itself against the room actually there.
+function sizeEditModal(){
+  if(!emOverlay.classList.contains('show'))return;
+  const vv=window.visualViewport;
+  const vh=vv?vv.height:window.innerHeight;
+  const vTop=vv?vv.offsetTop:0;
+  const modal=emOverlay.querySelector('.modal');
+  const boxRect=emText.getBoundingClientRect();
+  // Space between the bottom of the textarea and the bottom of the modal —
+  // counter and buttons — stays constant however tall the textarea gets.
+  const below=modal.getBoundingClientRect().bottom-boxRect.bottom;
+  const avail=vh-(boxRect.top-vTop)-below-14;
+  emText.style.height=Math.max(90,avail)+'px';
+}
+
+function openEditModal(mode,idx){
+  editModalMode=mode;
+  editModalIdx=(idx===undefined?null:idx);
+  const isHeader=(mode==='add-header')||(mode==='edit'&&editItems[idx].header);
+  if(mode==='edit'){
+    emTitle.textContent=isHeader?'Edit header':'Edit habit';
+    emText.value=editItems[idx].name;
+  }else{
+    if(editItems.length>=MAX_ITEMS){showToast('Max '+MAX_ITEMS+' rows');return;}
+    emTitle.textContent=isHeader?'New header':'New habit';
+    emText.value='';
+  }
+  emText.placeholder=isHeader?'Header name...':'Habit name...';
+  emText.style.height='';
+  updateEditCount();
+  emOverlay.classList.add('show');
+  sizeEditModal();
+  // Focus after a paint so iOS has raised the keyboard before we measure.
+  setTimeout(()=>{
+    emText.focus();
+    const n=emText.value.length;
+    try{emText.setSelectionRange(n,n);}catch{}
+    sizeEditModal();
+  },60);
+}
+
+function closeEditModal(){
+  emOverlay.classList.remove('show');
+  emText.blur();
+  editModalMode=null;editModalIdx=null;
+}
+
+// A stray Enter would smuggle a line break into a name and break the Today
+// layout, so newlines never survive — typed or pasted.
+emText.addEventListener('keydown',(e)=>{if(e.key==='Enter')e.preventDefault();});
+emText.addEventListener('input',()=>{
+  if(/[\r\n]/.test(emText.value)){
+    const pos=emText.selectionStart;
+    emText.value=emText.value.replace(/[\r\n]+/g,' ');
+    try{emText.setSelectionRange(pos,pos);}catch{}
+  }
+  updateEditCount();
+});
+
+document.getElementById('edit-done').addEventListener('click',()=>{
+  const name=emText.value.replace(/[\r\n]+/g,' ').trim().slice(0,MAX_NAME_LENGTH);
+  if(!name){emText.focus();return;}
+  if(editModalMode==='edit'){
+    editItems[editModalIdx].name=name;
+  }else{
+    if(editItems.length>=MAX_ITEMS){showToast('Max '+MAX_ITEMS+' rows');closeEditModal();return;}
+    editItems.push({name:name,header:editModalMode==='add-header',color:'none'});
+  }
+  closeEditModal();
+  renderEditList();
+  markUnsaved();
+});
+document.getElementById('edit-cancel').addEventListener('click',closeEditModal);
+emOverlay.addEventListener('click',(e)=>{if(e.target===emOverlay)closeEditModal();});
+
+if(window.visualViewport){
+  window.visualViewport.addEventListener('resize',sizeEditModal);
+  window.visualViewport.addEventListener('scroll',sizeEditModal);
+}
+window.addEventListener('resize',sizeEditModal);
+
+document.getElementById('add-habit-btn').addEventListener('click',()=>openEditModal('add-habit'));
+document.getElementById('add-header-btn').addEventListener('click',()=>openEditModal('add-header'));
 
 // Empties the editor only. Nothing changes on disk until you press Save, so
 // leaving the tab without saving puts the list back.

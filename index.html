@@ -262,6 +262,28 @@ html, body {
 .help-list li:last-child { margin-bottom: 0; }
 .help-list strong { color: var(--text); font-weight: 600; }
 
+/* ---- HABITS TAB TINT ----
+   The plan lives here, so it gets its own colour: you can always tell
+   editing the list apart from marking a day. */
+#panel-habits { background: #221c3c; }
+#panel-habits .panel-header { color: #c9b3ff; }
+#panel-habits .edit-item { background: #2d2552; }
+#panel-habits .edit-item.is-header { background: none; }
+#panel-habits .btn-outline { border-color: rgba(201,179,255,0.35); }
+#panel-habits .notes-edit textarea { background: #1a1530; border-color: rgba(201,179,255,0.25); }
+#panel-habits .how-note { background: #2d2552; }
+.tab-btn[data-tab="habits"].active { color: #c9b3ff; }
+
+/* ---- HOW THIS WORKS (bottom of every tab) ---- */
+.how-note {
+  background: var(--surface); border-radius: var(--radius);
+  padding: 14px 16px; margin-top: 28px;
+}
+.how-note h3 {
+  font-family: var(--mono); font-size: 11px; font-weight: 700;
+  letter-spacing: 0.5px; color: var(--text-faint); margin-bottom: 10px;
+}
+
 /* ---- MISC ---- */
 .empty-msg { text-align: center; padding: 40px 20px; color: var(--text-dim); font-size: 14px; line-height: 1.6; }
 .toast {
@@ -346,6 +368,17 @@ input[type="date"] { -webkit-appearance: none; }
   <div class="habit-list" id="day-list"></div>
   <div id="day-actions"></div>
   <div id="day-notes"></div>
+  <div class="how-note">
+    <h3>HOW THIS WORKS</h3>
+    <ul class="help-list">
+      <li>Mark each habit <strong>S</strong> (success), <strong>F</strong> (fail) or <strong>n/a</strong>. Tap a selected mark again to clear it.</li>
+      <li><strong>Score = successes &divide; (successes + fails).</strong> n/a and unmarked don't affect anything. No S or F means no score.</li>
+      <li><strong>Today</strong> (and any future day) always uses your current habit list.</li>
+      <li>At midnight, a day with marks <strong>locks</strong>: it keeps the list and marks it had. A past day you never marked shows nothing.</li>
+      <li><strong>Update to current list</strong> on a past day loads your current list and keeps the marks on habits still in it. You can edit until you leave that day, then it locks again. Use it to fill in a day you forgot.</li>
+      <li>The line under the date always says what the day is doing.</li>
+    </ul>
+  </div>
 </div>
 
 <!-- HABITS -->
@@ -369,6 +402,18 @@ input[type="date"] { -webkit-appearance: none; }
     <textarea id="notes-input" placeholder="Rules, criteria, reminders. Shown at the bottom of Today."></textarea>
   </div>
   <div class="save-msg">Changes save automatically.</div>
+  <div class="how-note">
+    <h3>HOW THIS WORKS</h3>
+    <ul class="help-list">
+      <li>This is your plan. <strong>Changes save instantly.</strong></li>
+      <li>Tap a name to <strong>rename</strong>, drag the handle to <strong>reorder</strong>, &times; to <strong>delete</strong>.</li>
+      <li>Every habit has a permanent identity. <strong>Renaming or moving</strong> keeps its history.</li>
+      <li><strong>Adding or deleting</strong> changes today only. Locked past days keep their list until you update them. Deleting removes today's mark for that habit.</li>
+      <li><strong>Headers</strong> are labels with no score. Tap the dot to colour one.</li>
+      <li><strong>Paste list:</strong> lines starting with # become headers, everything else a habit.</li>
+      <li><strong>Notes</strong> show at the bottom of Today.</li>
+    </ul>
+  </div>
 </div>
 
 <!-- CALENDAR -->
@@ -382,6 +427,14 @@ input[type="date"] { -webkit-appearance: none; }
     <button id="cal-next-month">&rarr;</button>
   </div>
   <div class="cal-grid" id="cal-grid"></div>
+  <div class="how-note">
+    <h3>HOW THIS WORKS</h3>
+    <ul class="help-list">
+      <li>Each scored day is coloured by your cutoffs in Settings: <strong>green</strong>, <strong>yellow</strong> or <strong>red</strong>.</li>
+      <li>Faint days have no score: never marked, all n/a, in the future, or outside your date range.</li>
+      <li>Tap any day to open it on Today.</li>
+    </ul>
+  </div>
 </div>
 
 <!-- SETTINGS -->
@@ -400,26 +453,22 @@ input[type="date"] { -webkit-appearance: none; }
   </div>
   <button class="btn btn-green btn-block" id="save-settings-btn">Save settings</button>
 
-  <div class="setting-group" style="margin-top:24px;">
-    <h3>// help</h3>
-    <ul class="help-list">
-      <li>Mark each habit <strong>S</strong> (success), <strong>F</strong> (fail) or <strong>n/a</strong>. Tap a selected mark again to clear it.</li>
-      <li><strong>Score = successes &divide; (successes + fails).</strong> n/a and unmarked don't affect anything.</li>
-      <li><strong>Today</strong> always uses your current habit list.</li>
-      <li>At midnight, a day with marks <strong>locks</strong> with the list and marks it had. A past day you never marked shows nothing.</li>
-      <li><strong>Update to current list</strong> on a past day loads your current list, keeps the marks on habits still in it, and lets you edit until you leave that day.</li>
-      <li>Every habit has a permanent identity. <strong>Renaming or moving</strong> one keeps its history. Locked days still show the old name until you update them.</li>
-      <li>Habit changes <strong>save instantly</strong>. Adding or deleting only affects today, never locked days.</li>
-      <li><strong>Headers are labels only.</strong> They carry no score.</li>
-    </ul>
-  </div>
 
-  <div class="setting-group">
+  <div class="setting-group" style="margin-top:24px;">
     <h3>// data</h3>
     <div class="setting-row"><label>Erase history</label><button class="btn btn-sm btn-danger" id="erase-history-btn">Erase</button></div>
     <div class="setting-note">Deletes every day you've recorded. Your habit list stays.</div>
     <div class="setting-row"><label>Start over</label><button class="btn btn-sm btn-danger" id="start-over-btn">Start over</button></div>
     <div class="setting-note" style="margin-bottom:0;">Deletes everything: your habit list and all recorded days.</div>
+  </div>
+  <div class="how-note">
+    <h3>HOW THIS WORKS</h3>
+    <ul class="help-list">
+      <li><strong>Date range</strong> sets which weeks the Calendar covers. It doesn't change any data.</li>
+      <li><strong>Colors:</strong> green at or above the first number, yellow at or above the second, red below.</li>
+      <li>Press <strong>Save settings</strong> after changing these.</li>
+      <li>Everything is stored on this phone only. <strong>Erase history</strong> and <strong>Start over</strong> can't be undone.</li>
+    </ul>
   </div>
 </div>
 

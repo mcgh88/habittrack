@@ -85,14 +85,12 @@ html, body {
   padding: 14px 16px; flex-direction: column; gap: 4px;
   border: 1.5px solid transparent;
 }
-/* An open day is still in pencil: dashed in its score colour. Locked is ink. */
-.score-summary.open { border-style: dashed; }
-.lock-btn {
-  margin-top: 6px; padding: 4px 12px; border-radius: 999px;
-  background: none; border: 1px dashed var(--text-faint); color: var(--text-dim);
-  font-family: var(--mono); font-size: 11px; cursor: pointer;
+.score-summary .score-tally { font-family: var(--mono); font-size: 12px; color: var(--text-dim); }
+.day-status {
+  font-family: var(--mono); font-size: 11px; color: var(--text-dim);
+  text-align: center; margin-bottom: 12px;
 }
-.lock-btn.locked { border-style: solid; color: var(--text); }
+.day-status.editing { color: var(--yellow); }
 .habit-list.locked .mark-btn { opacity: 0.5; cursor: default; }
 .score-summary .score-value { font-family: var(--mono); font-size: 42px; font-weight: 700; line-height: 1.05; }
 .score-summary .score-label { font-size: 13px; color: var(--text-dim); }
@@ -244,7 +242,6 @@ html, body {
 .cal-cell.unmarked { background: none; color: var(--text-dim); border: 1px solid rgba(255,255,255,0.06); }
 .cal-cell.future { background: rgba(255,255,255,0.02); color: var(--text-faint); }
 .cal-cell.scored { color: white; text-shadow: 0 1px 2px rgba(0,0,0,0.3); }
-.cal-cell.scored.open { background: none !important; border: 2px dashed; text-shadow: none; }
 .cal-cell.scored .cal-score { font-size: 9px; font-weight: 400; opacity: 0.85; margin-top: 1px; }
 
 /* ---- SETTINGS ---- */
@@ -344,6 +341,7 @@ input[type="date"] { -webkit-appearance: none; }
     <span class="date-label today-highlight" id="date-label"></span>
     <button id="next-day">Next &#8250;</button>
   </div>
+  <div class="day-status" id="day-status"></div>
   <div class="score-area" id="score-area"></div>
   <div class="habit-list" id="day-list"></div>
   <div id="day-actions"></div>
@@ -370,8 +368,7 @@ input[type="date"] { -webkit-appearance: none; }
     <label for="notes-input">Notes</label>
     <textarea id="notes-input" placeholder="Rules, criteria, reminders. Shown at the bottom of Today."></textarea>
   </div>
-  <button class="btn btn-green btn-block" id="save-btn" style="margin-top:16px;">Save changes</button>
-  <div class="save-msg" id="save-msg"></div>
+  <div class="save-msg">Changes save automatically.</div>
 </div>
 
 <!-- CALENDAR -->
@@ -406,13 +403,14 @@ input[type="date"] { -webkit-appearance: none; }
   <div class="setting-group" style="margin-top:24px;">
     <h3>// help</h3>
     <ul class="help-list">
-      <li>Mark each habit <strong>S</strong> for done, <strong>F</strong> for missed, or <strong>n/a</strong> if it didn't apply. n/a is left out of the score entirely.</li>
-      <li>Anything you leave <strong>unmarked counts as a miss</strong>, so the score always reads as if the day ended now.</li>
-      <li>A day with <strong>nothing</strong> marked shows no score at all. Not tracking isn't the same as a bad day.</li>
-      <li>A marked day is <strong>open</strong> (dashed) until midnight, then it <strong>locks</strong> (solid). Tap the lock on the day to change it either way.</li>
-      <li><strong>Editing your habits updates open days only.</strong> Locked days keep the list they had.</li>
-      <li><strong>Fresh start</strong> clears an open day and loads your current habit list.</li>
-      <li><strong>Headers are labels only.</strong> They carry no score, and deleting one leaves its habits alone.</li>
+      <li>Mark each habit <strong>S</strong> (success), <strong>F</strong> (fail) or <strong>n/a</strong>. Tap a selected mark again to clear it.</li>
+      <li><strong>Score = successes &divide; (successes + fails).</strong> n/a and unmarked don't affect anything.</li>
+      <li><strong>Today</strong> always uses your current habit list.</li>
+      <li>At midnight, a day with marks <strong>locks</strong> with the list and marks it had. A past day you never marked shows nothing.</li>
+      <li><strong>Update to current list</strong> on a past day loads your current list, keeps the marks on habits still in it, and lets you edit until you leave that day.</li>
+      <li>Every habit has a permanent identity. <strong>Renaming or moving</strong> one keeps its history. Locked days still show the old name until you update them.</li>
+      <li>Habit changes <strong>save instantly</strong>. Adding or deleting only affects today, never locked days.</li>
+      <li><strong>Headers are labels only.</strong> They carry no score.</li>
     </ul>
   </div>
 
@@ -457,7 +455,8 @@ input[type="date"] { -webkit-appearance: none; }
 <script>
 const MAX_ITEMS = 60;
 const MAX_NAME_LENGTH = 300;
-const STORAGE_KEY = 'habittrack_flat';
+const STORAGE_KEY = 'habittrack_v2';
+const OLD_STORAGE_KEY = 'habittrack_flat'; // read once for the upgrade, never written
 
 // Header text colors — the original track palette, with 'none' meaning the
 // default text colour rather than a tint.
@@ -475,8 +474,6 @@ const COLORS = {
 };
 const CK = Object.keys(COLORS);
 function colorHex(k){return COLORS[k]||COLORS.none;}
-// The rule under a header echoes its colour, but faintly — a divider, not a
-// second piece of shouting.
 function ruleColor(k){
   const h=colorHex(k);
   const r=parseInt(h.slice(1,3),16),g=parseInt(h.slice(3,5),16),b=parseInt(h.slice(5,7),16);
@@ -494,133 +491,233 @@ function addDays(dateStr,n){const d=parseDate(dateStr);d.setDate(d.getDate()+n);
 // ============================================================
 // DATA
 // ============================================================
-// One flat list. A header is an item that happens to be bold — it sits in the
-// same array, takes a slot in every marks array (always null), and is skipped
-// by the scoring. No nesting, no ownership, no scope.
+// THE RULES
+//   • Every habit and header has a permanent id. Renaming or moving keeps it;
+//     deleting retires it. Marks are stored by id, never by name or position.
+//   • Marks: 's' success, 'f' fail, 'na'. Unmarked = no entry. n/a and
+//     unmarked never affect the score: score = s / (s + f).
+//   • Today (and any future day) always uses the current habit list.
+//   • Only days with at least one mark are stored. Each stored day points at
+//     a saved copy of its list. Days with identical lists share one copy.
+//   • A stored day whose date has passed is locked: its list and marks are
+//     fixed. "Update to current list" loads the current list onto it, keeps
+//     the marks of habits still in it (by id), and makes it editable until
+//     you leave that day.
+//   • A past day with no marks shows nothing.
 //
-// Each day snapshots its own copy of the list the first time you mark it.
-// A marked day is then either open or locked:
-//   open   → marks can change, and habit-list edits flow into it
-//   locked → frozen, list and marks both
-// Days lock themselves at midnight. A day you open after the fact (by marking
-// an old blank day, or unlocking one) stays open until the next midnight.
-// The lock toggle overrides either way. Days you never marked aren't records
-// at all: they just show the current list and never lock.
+// store = {
+//   v: 2,
+//   settings: {thresh1, thresh2, startDate, weeks},
+//   habits: [{id, name, header, color}],     // the current list
+//   notes: '',
+//   lists: {key: [{id, name, header, color}]}, // saved copies, shared
+//   days: {'YYYY-MM-DD': {list: key, marks: {id: 's'|'f'|'na'}}},
+//   nextId: n
+// }
 function defaultStore(){
   return{
+    v:2,
     settings:{thresh1:80,thresh2:50,startDate:todayStr(),weeks:12},
     habits:[],
     notes:'',
-    days:{}
+    lists:{},
+    days:{},
+    nextId:1
   };
 }
 
+function cleanItem(h){return{id:String(h.id),name:String(h.name||''),header:!!h.header,color:h.color||'none'};}
+function cleanSettings(s){
+  s=Object.assign({},defaultStore().settings,s||{});
+  if(typeof s.thresh1!=='number')s.thresh1=80;
+  if(typeof s.thresh2!=='number')s.thresh2=50;
+  if(!s.startDate)s.startDate=todayStr();
+  if(typeof s.weeks!=='number')s.weeks=12;
+  return s;
+}
+const VALID_MARKS={s:1,f:1,na:1};
+
 function normalize(data){
   const d=Object.assign(defaultStore(),data||{});
-  if(!d.settings)d.settings=defaultStore().settings;
-  if(typeof d.settings.thresh1!=='number')d.settings.thresh1=80;
-  if(typeof d.settings.thresh2!=='number')d.settings.thresh2=50;
-  if(!d.settings.startDate)d.settings.startDate=todayStr();
-  if(typeof d.settings.weeks!=='number')d.settings.weeks=12;
+  d.settings=cleanSettings(d.settings);
   if(!Array.isArray(d.habits))d.habits=[];
-  d.habits=d.habits.map(h=>({name:String(h.name||''),header:!!h.header,color:h.color||'none'}));
+  d.habits=d.habits.filter(h=>h&&h.id!=null).map(cleanItem);
   if(typeof d.notes!=='string')d.notes='';
+  if(!d.lists||typeof d.lists!=='object')d.lists={};
+  Object.keys(d.lists).forEach(k=>{
+    if(!Array.isArray(d.lists[k]))delete d.lists[k];
+    else d.lists[k]=d.lists[k].filter(h=>h&&h.id!=null).map(cleanItem);
+  });
   if(!d.days||typeof d.days!=='object')d.days={};
   Object.keys(d.days).forEach(k=>{
     const day=d.days[k];
-    if(!day||!Array.isArray(day.items)){delete d.days[k];return;}
-    day.items=day.items.map(h=>({name:String(h.name||''),header:!!h.header,color:h.color||'none'}));
-    if(!Array.isArray(day.marks))day.marks=[];
-    while(day.marks.length<day.items.length)day.marks.push(null);
-    day.marks.length=day.items.length;
-    day.locked=!!day.locked;
-    if(typeof day.openOn!=='string')delete day.openOn;
+    if(!day||!d.lists[day.list]||!day.marks||typeof day.marks!=='object'){delete d.days[k];return;}
+    Object.keys(day.marks).forEach(id=>{if(!VALID_MARKS[day.marks[id]])delete day.marks[id];});
+    if(Object.keys(day.marks).length===0)delete d.days[k];
   });
+  // nextId must stay ahead of every id ever handed out.
+  let maxN=0;
+  const seen=(h)=>{const n=parseInt(String(h.id).replace(/^h/,''));if(n>maxN)maxN=n;};
+  d.habits.forEach(seen);
+  Object.values(d.lists).forEach(l=>l.forEach(seen));
+  if(typeof d.nextId!=='number'||d.nextId<=maxN)d.nextId=maxN+1;
   return d;
 }
 
-function getStore(){
-  try{const raw=localStorage.getItem(STORAGE_KEY);if(!raw)return defaultStore();return normalize(JSON.parse(raw));}catch{return defaultStore();}
+// One-time upgrade from the old name-based format. Old days are matched to
+// habits by name here, for the last time; after this everything is by id.
+function migrateOld(old){
+  const s=defaultStore();
+  s.settings=cleanSettings(old.settings);
+  s.notes=typeof old.notes==='string'?old.notes:'';
+  const byName={};
+  const keyOf=h=>(h.header?'H:':'T:')+String(h.name||'');
+  const fresh=()=>'h'+(s.nextId++);
+  s.habits=(Array.isArray(old.habits)?old.habits:[]).map(h=>{
+    const id=fresh(),k=keyOf(h);
+    if(!(k in byName))byName[k]=id;
+    return cleanItem({id,name:h.name,header:h.header,color:h.color});
+  });
+  const oldDays=(old.days&&typeof old.days==='object')?old.days:{};
+  Object.keys(oldDays).forEach(date=>{
+    const od=oldDays[date];
+    if(!od||!Array.isArray(od.items))return;
+    const used=new Set();
+    const items=od.items.map(h=>{
+      const k=keyOf(h);
+      let id=byName[k];
+      if(!id){id=fresh();byName[k]=id;}
+      if(used.has(id))id=fresh(); // duplicate names inside one day
+      used.add(id);
+      return cleanItem({id,name:h.name,header:h.header,color:h.color});
+    });
+    const marks={};
+    (Array.isArray(od.marks)?od.marks:[]).forEach((m,i)=>{
+      if(items[i]&&!items[i].header&&VALID_MARKS[m])marks[items[i].id]=m;
+    });
+    if(Object.keys(marks).length===0)return;
+    s.days[date]={list:internListInto(s,items),marks};
+  });
+  return s;
 }
-function saveStore(){localStorage.setItem(STORAGE_KEY,JSON.stringify(store));}
+
+function getStore(){
+  try{
+    const raw=localStorage.getItem(STORAGE_KEY);
+    if(raw)return normalize(JSON.parse(raw));
+    const oldRaw=localStorage.getItem(OLD_STORAGE_KEY);
+    if(oldRaw)return normalize(migrateOld(JSON.parse(oldRaw)));
+  }catch(e){console.error(e);}
+  return defaultStore();
+}
+function saveStore(){
+  gcLists();
+  try{localStorage.setItem(STORAGE_KEY,JSON.stringify(store));}
+  catch(e){showToast('Couldn’t save — storage is full');}
+}
+
+// ---- shared list copies ----
+function listJSON(items){return JSON.stringify(items.map(h=>[h.id,h.name,h.header?1:0,h.color]));}
+function hashStr(s){let h=5381;for(let i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))|0;return(h>>>0).toString(36);}
+function internListInto(st,items){
+  const json=listJSON(items);
+  let key='L'+hashStr(json);
+  while(st.lists[key]&&listJSON(st.lists[key])!==json)key+='x';
+  if(!st.lists[key])st.lists[key]=items.map(cleanItem);
+  return key;
+}
+function internList(items){return internListInto(store,items);}
+function gcLists(){
+  const used=new Set(Object.values(store.days).map(d=>d.list));
+  Object.keys(store.lists).forEach(k=>{if(!used.has(k))delete store.lists[k];});
+}
 
 let store=getStore();
 let currentDate=todayStr();
+let unlockedDate=null; // a past day opened with "Update to current list"
+let lastToday=todayStr();
+// If midnight passed while the app was open, and you were looking at
+// "today", follow today to the new date.
+function catchUpToToday(){
+  const t=todayStr();
+  if(t===lastToday)return;
+  if(currentDate===lastToday)currentDate=t;
+  lastToday=t;
+}
 let editItems=null;
 
-// A day you've never marked shows the current list, unmarked. Marking it is
-// what commits a snapshot.
-function getDayItems(dateStr){
+function newId(){return 'h'+(store.nextId++);}
+
+// ---- day helpers ----
+function isPast(dateStr){return dateStr<todayStr();}
+// Live = follows the current list: today, the future, or the one past day
+// you've just updated.
+function isLive(dateStr){return !isPast(dateStr)||dateStr===unlockedDate;}
+function dayItems(dateStr){
+  if(isLive(dateStr))return store.habits;
   const day=store.days[dateStr];
-  return day?day.items:store.habits;
+  return day?store.lists[day.list]:null;
 }
-function getDayMarks(dateStr){
+function dayMarks(dateStr){
   const day=store.days[dateStr];
-  if(day)return day.marks;
-  return new Array(store.habits.length).fill(null);
-}
-function ensureDay(dateStr){
-  if(!store.days[dateStr]){
-    store.days[dateStr]={
-      items:store.habits.map(h=>({name:h.name,header:h.header,color:h.color})),
-      marks:new Array(store.habits.length).fill(null),
-      locked:false,
-      openOn:todayStr()
-    };
-  }
-  return store.days[dateStr];
-}
-function isLocked(dateStr){
-  const day=store.days[dateStr];
-  if(!day)return false;
-  if(day.locked)return true;
-  if(dateStr>=todayStr())return false;
-  return day.openOn!==todayStr();
-}
-function setLocked(dateStr,lock){
-  const day=store.days[dateStr];
-  if(!day)return;
-  day.locked=lock;
-  if(!lock)day.openOn=todayStr();
-}
-function dayHasAnyMark(dateStr){
-  const day=store.days[dateStr];
-  return !!(day&&day.marks.some(m=>m!==null));
+  return day?day.marks:{};
 }
 
-// Scoring, one rule everywhere:
-//   's'    → success
-//   'f'    → miss
-//   'na'   → out of the maths entirely
-//   null   → unmarked, counts as a miss
-//   header → skipped, never scored
-function calcScore(items,marks){
-  let success=0,applicable=0;
-  items.forEach((h,i)=>{
-    if(h.header)return;
-    if(marks[i]==='na')return;
-    applicable++;
-    if(marks[i]==='s')success++;
+// Re-point every live day at the current list. Marks for habits that are no
+// longer in it are dropped; a day left with no marks stops being stored.
+function syncLiveDays(){
+  const key=internList(store.habits);
+  const ids=new Set(store.habits.filter(h=>!h.header).map(h=>h.id));
+  Object.keys(store.days).forEach(date=>{
+    if(!isLive(date))return;
+    const day=store.days[date];
+    Object.keys(day.marks).forEach(id=>{if(!ids.has(id))delete day.marks[id];});
+    if(Object.keys(day.marks).length===0){delete store.days[date];return;}
+    day.list=key;
   });
-  return applicable===0?null:(success/applicable)*100;
+}
+
+function setMark(dateStr,id,mark){
+  let day=store.days[dateStr];
+  if(!day)day=store.days[dateStr]={list:internList(store.habits),marks:{}};
+  if(day.marks[id]===mark)delete day.marks[id];
+  else day.marks[id]=mark;
+  if(Object.keys(day.marks).length===0)delete store.days[dateStr];
+  else day.list=internList(store.habits);
+}
+
+function relock(){unlockedDate=null;}
+
+// Scoring, one rule everywhere: successes / (successes + fails).
+function calcScore(items,marks){
+  let s=0,f=0;
+  items.forEach(h=>{
+    if(h.header)return;
+    const m=marks[h.id];
+    if(m==='s')s++;else if(m==='f')f++;
+  });
+  return(s+f===0)?null:{pct:s/(s+f)*100,s,f};
 }
 function scoreForDate(dateStr){
-  if(!dayHasAnyMark(dateStr))return null;
-  return calcScore(getDayItems(dateStr),getDayMarks(dateStr));
+  if(!store.days[dateStr])return null;
+  const items=dayItems(dateStr);
+  return items?calcScore(items,dayMarks(dateStr)):null;
 }
 
-function getScoreColor(score){
+function getScoreColor(pct){
   const s=store.settings;
-  if(score>=s.thresh1)return'good';
-  if(score>=s.thresh2)return'warn';
+  if(pct>=s.thresh1)return'good';
+  if(pct>=s.thresh2)return'warn';
   return'bad';
 }
-function getScoreCSSColor(score){const c=getScoreColor(score);return c==='good'?'var(--green)':c==='warn'?'var(--yellow)':'var(--accent)';}
+function getScoreCSSColor(pct){const c=getScoreColor(pct);return c==='good'?'var(--green)':c==='warn'?'var(--yellow)':'var(--accent)';}
 
 // ============================================================
 // TABS
 // ============================================================
 function activateTab(tab){
+  relock();
+  catchUpToToday();
   document.querySelectorAll('.tab-btn').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));
   document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
   document.getElementById('panel-'+tab).classList.add('active');
@@ -636,70 +733,89 @@ document.querySelectorAll('.tab-btn').forEach(btn=>{
 // ============================================================
 // TODAY
 // ============================================================
+function goToDate(dateStr){
+  if(dateStr!==currentDate)relock();
+  currentDate=dateStr;
+  renderDay();
+}
+
 function renderDay(){
   const isToday=currentDate===todayStr();
   const label=document.getElementById('date-label');
-  label.textContent=isToday?'Today \u2014 '+formatDate(currentDate):formatDate(currentDate);
+  label.textContent=isToday?'Today — '+formatDate(currentDate):formatDate(currentDate);
   label.classList.toggle('today-highlight',isToday);
 
-  const items=getDayItems(currentDate);
-  const marks=getDayMarks(currentDate);
-  const listEl=document.getElementById('day-list');
+  const statusEl=document.getElementById('day-status');
   const scoreEl=document.getElementById('score-area');
+  const listEl=document.getElementById('day-list');
   const actionsEl=document.getElementById('day-actions');
-  const locked=isLocked(currentDate);
-  listEl.classList.toggle('locked',locked);
 
-  // Score
-  if(!dayHasAnyMark(currentDate)){
-    scoreEl.innerHTML=`
-      <div class="score-summary">
-        <div class="score-value" style="color:var(--text-faint)">&mdash;</div>
-        <div class="score-label">nothing marked yet</div>
-      </div>`;
-  }else{
-    const score=calcScore(items,marks);
-    if(score===null){
-      scoreEl.innerHTML=`
-        <div class="score-summary">
-          <div class="score-value" style="color:var(--text-dim)">&mdash;</div>
-          <div class="score-label">all n/a</div>
-        </div>`;
-    }else{
-      const col=getScoreCSSColor(score);
-      scoreEl.innerHTML=`
-        <div class="score-summary">
-          <div class="score-value" style="color:${col}">${Math.round(score)}%</div>
-          <div class="score-label">score</div>
-        </div>
-        <div class="score-bar-wrap"><div class="score-bar" style="width:${Math.min(score,100)}%;background:${col};opacity:0.5"></div></div>`;
-    }
-    // Lock state lives on the score card: dashed while open, solid once locked.
-    const card=scoreEl.querySelector('.score-summary');
-    card.classList.toggle('open',!locked);
-    if(score!==null)card.style.borderColor=locked?'transparent':getScoreCSSColor(score);
-    else if(!locked)card.style.borderColor='var(--text-faint)';
-    const lockBtn=document.createElement('button');
-    lockBtn.className='lock-btn'+(locked?' locked':'');
-    lockBtn.textContent=locked?'\u{1F512} locked':(currentDate>todayStr()?'open':'open until midnight');
-    lockBtn.addEventListener('click',()=>{
-      setLocked(currentDate,!locked);
-      saveStore();renderDay();
-    });
-    card.appendChild(lockBtn);
+  const past=isPast(currentDate);
+  const live=isLive(currentDate);
+  const stored=!!store.days[currentDate];
+  const items=dayItems(currentDate);
+  const marks=dayMarks(currentDate);
+
+  // Status line: says in plain words what this day is doing.
+  statusEl.classList.toggle('editing',past&&live);
+  if(!past)statusEl.textContent=isToday?'Using your current habit list':'Future day · using your current habit list';
+  else if(live)statusEl.textContent='Editing · locks again when you leave this day';
+  else if(stored)statusEl.textContent='\u{1F512} Locked · kept the list it had';
+  else statusEl.textContent='Nothing recorded';
+
+  // Update button: on every past day that isn't already being edited.
+  listEl.innerHTML='';
+  actionsEl.innerHTML='';
+  let updateBtn=null;
+  if(past&&!live){
+    updateBtn=document.createElement('button');
+    updateBtn.className='btn btn-sm btn-outline btn-block';
+    updateBtn.id='update-day-btn';
+    updateBtn.style.marginTop=stored?'20px':'0';
+    updateBtn.textContent='Update to current list';
+    updateBtn.addEventListener('click',updatePastDay);
+    actionsEl.appendChild(updateBtn);
   }
 
-  // List
-  const hasHabit=items.some(h=>!h.header);
-  if(!hasHabit){
-    listEl.innerHTML=`<div class="empty-msg">No habits yet.<br>Add some on the Habits tab.</div>`;
-    actionsEl.innerHTML='';
+  // A past day with no marks shows nothing.
+  if(past&&!live&&!stored){
+    scoreEl.innerHTML='';
+    listEl.innerHTML='';
+    listEl.classList.remove('locked');
+    // Put the button where the list would be.
+    listEl.appendChild(updateBtn);
     renderDayNotes();
     return;
   }
 
+  listEl.classList.toggle('locked',!live);
+
+  // Score
+  const sc=stored?calcScore(items,marks):null;
+  if(!sc){
+    scoreEl.innerHTML=`
+      <div class="score-summary">
+        <div class="score-value" style="color:var(--text-faint)">&mdash;</div>
+        <div class="score-label">no successes or fails yet</div>
+      </div>`;
+  }else{
+    const col=getScoreCSSColor(sc.pct);
+    scoreEl.innerHTML=`
+      <div class="score-summary">
+        <div class="score-value" style="color:${col}">${Math.round(sc.pct)}%</div>
+        <div class="score-tally">${sc.s} success · ${sc.f} fail</div>
+      </div>
+      <div class="score-bar-wrap"><div class="score-bar" style="width:${Math.min(sc.pct,100)}%;background:${col};opacity:0.5"></div></div>`;
+  }
+
+  // List
+  if(!items.some(h=>!h.header)){
+    listEl.innerHTML=`<div class="empty-msg">No habits yet.<br>Add some on the Habits tab.</div>`;
+    renderDayNotes();
+    return;
+  }
   listEl.innerHTML='';
-  items.forEach((h,i)=>{
+  items.forEach(h=>{
     if(h.header){
       const div=document.createElement('div');
       div.className='section-header';
@@ -709,45 +825,40 @@ function renderDay(){
       listEl.appendChild(div);
       return;
     }
-    const mark=marks[i];
+    const mark=marks[h.id];
     const div=document.createElement('div');
     div.className='habit-item';
     div.innerHTML=`
       <span class="habit-name">${escHtml(h.name)}</span>
       <div class="habit-buttons">
-        <button class="mark-btn ${mark==='s'?'selected-s':''}" data-idx="${i}" data-mark="s">S</button>
-        <button class="mark-btn ${mark==='f'?'selected-f':''}" data-idx="${i}" data-mark="f">F</button>
-        <button class="mark-btn ${mark==='na'?'selected-na':''}" data-idx="${i}" data-mark="na">n/a</button>
+        <button class="mark-btn ${mark==='s'?'selected-s':''}" data-id="${h.id}" data-mark="s">S</button>
+        <button class="mark-btn ${mark==='f'?'selected-f':''}" data-id="${h.id}" data-mark="f">F</button>
+        <button class="mark-btn ${mark==='na'?'selected-na':''}" data-id="${h.id}" data-mark="na">n/a</button>
       </div>`;
     listEl.appendChild(div);
   });
-
   listEl.querySelectorAll('.mark-btn').forEach(btn=>{
     btn.addEventListener('click',()=>{
-      if(locked){showToast('Locked — tap \u{1F512} to unlock');return;}
-      const idx=parseInt(btn.dataset.idx),mark=btn.dataset.mark;
-      const day=ensureDay(currentDate);
-      day.marks[idx]=day.marks[idx]===mark?null:mark;
-      // A day scrubbed back to nothing stops being a record at all.
-      if(!day.marks.some(m=>m!==null))delete store.days[currentDate];
+      if(!isLive(currentDate)){showToast('Locked — tap Update to current list to edit');return;}
+      setMark(currentDate,btn.dataset.id,btn.dataset.mark);
       saveStore();renderDay();
     });
   });
 
-  // Fresh start: wipe this day's marks and its saved list, so it picks up the
-  // current habits. Only on an open day.
-  if(dayHasAnyMark(currentDate)&&!locked){
-    actionsEl.innerHTML=`<button class="btn btn-sm btn-danger btn-block" id="clear-day-btn" style="margin-top:20px;">Fresh start</button>`;
-    document.getElementById('clear-day-btn').addEventListener('click',()=>{
-      if(!confirm('Fresh start for '+formatDate(currentDate)+'? Clears its marks and loads your current habit list.'))return;
-      delete store.days[currentDate];
-      saveStore();showToast('Fresh start');renderDay();
-    });
-  }else{
-    actionsEl.innerHTML='';
-  }
-
   renderDayNotes();
+}
+
+function updatePastDay(){
+  const day=store.days[currentDate];
+  if(day){
+    const ids=new Set(store.habits.filter(h=>!h.header).map(h=>h.id));
+    const lost=Object.keys(day.marks).filter(id=>!ids.has(id)).length;
+    if(lost>0&&!confirm(lost+' mark'+(lost!==1?'s are':' is')+' on habit'+(lost!==1?'s':'')+' you’ve since deleted, and will be removed. Update '+formatDate(currentDate)+'?'))return;
+  }
+  unlockedDate=currentDate;
+  syncLiveDays();
+  saveStore();
+  renderDay();
 }
 
 function renderDayNotes(){
@@ -756,25 +867,31 @@ function renderDayNotes(){
   el.innerHTML=`<div class="notes-readout"><div class="notes-title">NOTES</div>${escHtml(store.notes)}</div>`;
 }
 
-document.getElementById('prev-day').addEventListener('click',()=>{currentDate=addDays(currentDate,-1);renderDay();});
-document.getElementById('next-day').addEventListener('click',()=>{currentDate=addDays(currentDate,1);renderDay();});
-document.getElementById('date-label').addEventListener('click',()=>{currentDate=todayStr();renderDay();});
+document.getElementById('prev-day').addEventListener('click',()=>goToDate(addDays(currentDate,-1)));
+document.getElementById('next-day').addEventListener('click',()=>goToDate(addDays(currentDate,1)));
+document.getElementById('date-label').addEventListener('click',()=>goToDate(todayStr()));
 
 // ============================================================
-// HABITS
+// HABITS — every change saves immediately
 // ============================================================
 function renderHabits(){
-  editItems=store.habits.map(h=>({name:h.name,header:h.header,color:h.color}));
+  editItems=store.habits.map(cleanItem);
   document.getElementById('notes-input').value=store.notes;
-  document.getElementById('save-msg').textContent='';
   renderEditList();
+}
+
+// Write the edited list through: today and future days follow it at once.
+function commitHabits(){
+  store.habits=editItems.map(h=>cleanItem(Object.assign({},h,{name:h.name.trim()})));
+  syncLiveDays();
+  saveStore();
 }
 
 function renderEditList(){
   const list=document.getElementById('edit-list');
   list.innerHTML='';
   if(editItems.length===0){
-    list.innerHTML=`<div class="empty-msg">Nothing here yet.<br>Type a name above and add it as a habit or a header.</div>`;
+    list.innerHTML=`<div class="empty-msg">Nothing here yet.<br>Add a habit or a header above.</div>`;
     return;
   }
   editItems.forEach((h,i)=>{
@@ -815,8 +932,8 @@ function renderEditList(){
           ev.stopPropagation();
           editItems[idx].color=sw.dataset.c;
           closeColorPopups();
+          commitHabits();
           renderEditList();
-          markUnsaved();
         });
       });
       popup.classList.add('show');
@@ -832,8 +949,10 @@ function renderEditList(){
       const it=editItems[idx];
       const what=it.header?'header':'habit';
       const name=it.name.trim()||'this '+what;
-      if(!confirm('Delete '+what+' \u201c'+name+'\u201d?'))return;
+      const extra=it.header?'':' It leaves today’s list along with today’s mark. Locked past days keep it.';
+      if(!confirm('Delete '+what+' “'+name+'”?'+extra))return;
       editItems.splice(idx,1);
+      commitHabits();
       renderEditList();
     });
   });
@@ -849,16 +968,14 @@ document.addEventListener('click',(e)=>{
   if(!e.target.closest('.color-dot')&&!e.target.closest('.color-popup'))closeColorPopups();
 });
 
-function markUnsaved(){
-  const el=document.getElementById('save-msg');
-  el.textContent='Not saved yet.';el.style.color='var(--yellow)';
-}
+document.getElementById('notes-input').addEventListener('input',(e)=>{
+  store.notes=e.target.value;
+  saveStore();
+});
 
 // ============================================================
 // EDIT MODAL — the one place a name gets typed
 // ============================================================
-// Adding and editing share this modal. Done writes to editItems only; the
-// green Save changes button is still the only thing that touches storage.
 let editModalMode=null;   // 'add-habit' | 'add-header' | 'edit'
 let editModalIdx=null;
 
@@ -883,7 +1000,6 @@ function editCapHeight(){
   const lineH=parseFloat(cs.lineHeight)||Math.round(parseFloat(cs.fontSize)*1.5);
   const padY=parseFloat(cs.paddingTop)+parseFloat(cs.paddingBottom)
             +parseFloat(cs.borderTopWidth)+parseFloat(cs.borderBottomWidth);
-  // Measure the real character width of the real font rather than guessing.
   let charW=parseFloat(cs.fontSize)*0.6;
   try{
     const ctx=(editCapHeight._c||(editCapHeight._c=document.createElement('canvas'))).getContext('2d');
@@ -893,7 +1009,6 @@ function editCapHeight(){
   }catch{}
   const inner=emText.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight);
   const perLine=Math.max(10,Math.floor(inner/charW));
-  // One spare line, since word wrap leaves ragged ends rather than filling.
   const lines=Math.ceil(MAX_NAME_LENGTH/perLine)+1;
   return Math.round(lines*lineH+padY);
 }
@@ -904,13 +1019,10 @@ function sizeEditModal(){
   const vh=vv?vv.height:window.innerHeight;
   const vTop=vv?vv.offsetTop:0;
   const modal=emOverlay.querySelector('.modal');
-
   emText.style.height='auto';
   const boxRect=emText.getBoundingClientRect();
-  // Distance from the textarea's bottom to the modal's — counter and buttons.
   const below=modal.getBoundingClientRect().bottom-boxRect.bottom;
   const room=vh-(boxRect.top-vTop)-below-14;
-
   const minH=90;
   const capH=editCapHeight();
   const wanted=Math.max(minH,emText.scrollHeight);
@@ -922,7 +1034,7 @@ function openEditModal(mode,idx){
   editModalIdx=(idx===undefined?null:idx);
   const isHeader=(mode==='add-header')||(mode==='edit'&&editItems[idx].header);
   if(mode==='edit'){
-    emTitle.textContent=isHeader?'Edit header':'Edit habit';
+    emTitle.textContent=isHeader?'Rename header':'Rename habit';
     emText.value=editItems[idx].name;
   }else{
     if(editItems.length>=MAX_ITEMS){showToast('Max '+MAX_ITEMS+' rows');return;}
@@ -934,7 +1046,6 @@ function openEditModal(mode,idx){
   updateEditCount();
   emOverlay.classList.add('show');
   sizeEditModal();
-  // Focus after a paint so iOS has raised the keyboard before we measure.
   setTimeout(()=>{
     emText.focus();
     const n=emText.value.length;
@@ -949,8 +1060,6 @@ function closeEditModal(){
   editModalMode=null;editModalIdx=null;
 }
 
-// A stray Enter would smuggle a line break into a name and break the Today
-// layout, so newlines never survive — typed or pasted.
 emText.addEventListener('keydown',(e)=>{if(e.key==='Enter')e.preventDefault();});
 emText.addEventListener('input',()=>{
   if(/[\r\n]/.test(emText.value)){
@@ -966,14 +1075,14 @@ document.getElementById('edit-done').addEventListener('click',()=>{
   const name=emText.value.replace(/[\r\n]+/g,' ').trim().slice(0,MAX_NAME_LENGTH);
   if(!name){emText.focus();return;}
   if(editModalMode==='edit'){
-    editItems[editModalIdx].name=name;
+    editItems[editModalIdx].name=name; // same id: a rename, not a new habit
   }else{
     if(editItems.length>=MAX_ITEMS){showToast('Max '+MAX_ITEMS+' rows');closeEditModal();return;}
-    editItems.push({name:name,header:editModalMode==='add-header',color:'none'});
+    editItems.push({id:newId(),name:name,header:editModalMode==='add-header',color:'none'});
   }
   closeEditModal();
+  commitHabits();
   renderEditList();
-  markUnsaved();
 });
 document.getElementById('edit-cancel').addEventListener('click',closeEditModal);
 emOverlay.addEventListener('click',(e)=>{if(e.target===emOverlay)closeEditModal();});
@@ -987,48 +1096,13 @@ window.addEventListener('resize',sizeEditModal);
 document.getElementById('add-habit-btn').addEventListener('click',()=>openEditModal('add-habit'));
 document.getElementById('add-header-btn').addEventListener('click',()=>openEditModal('add-header'));
 
-// Empties the editor only. Nothing changes on disk until you press Save, so
-// leaving the tab without saving puts the list back.
 document.getElementById('clear-list-btn').addEventListener('click',()=>{
   if(editItems.length===0){showToast('List is already empty');return;}
   const n=editItems.length;
-  if(!confirm('Clear all '+n+' row'+(n!==1?'s':'')+' from the editor? Nothing is deleted until you press Save changes.'))return;
+  if(!confirm('Delete all '+n+' row'+(n!==1?'s':'')+'? Today’s marks go with them. Locked past days are not affected.'))return;
   editItems=[];
+  commitHabits();
   renderEditList();
-  markUnsaved();
-});
-
-document.getElementById('save-btn').addEventListener('click',()=>{
-  const msgEl=document.getElementById('save-msg');
-  if(editItems.some(h=>h.name.trim()==='')){
-    msgEl.textContent='Every row needs a name.';msgEl.style.color='var(--accent)';return;
-  }
-  const newHabits=editItems.map(h=>({name:h.name.trim(),header:h.header,color:h.color||'none'}));
-
-  // Open days follow the edit; locked days are left exactly as recorded.
-  // Marks move by name, so renaming a habit starts it fresh and reordering
-  // keeps everything attached.
-  Object.keys(store.days).forEach(dateStr=>{
-    if(isLocked(dateStr))return;
-    const old=store.days[dateStr];
-    const newMarks=newHabits.map(h=>{
-      if(h.header)return null;
-      const oi=old.items.findIndex(o=>!o.header&&o.name===h.name);
-      return (oi!==-1&&old.marks[oi]!=null)?old.marks[oi]:null;
-    });
-    if(newMarks.some(m=>m!==null)){
-      old.items=newHabits.map(h=>({name:h.name,header:h.header,color:h.color}));
-      old.marks=newMarks;
-    }else{
-      delete store.days[dateStr];
-    }
-  });
-
-  store.habits=newHabits;
-  store.notes=document.getElementById('notes-input').value;
-  saveStore();
-  msgEl.textContent='Saved \u2713';msgEl.style.color='var(--green)';
-  showToast('Changes saved');
 });
 
 // ============================================================
@@ -1069,6 +1143,7 @@ function handleDragStart(e){
     if(dropIdx!==currentIdx){
       const[moved]=editItems.splice(currentIdx,1);
       editItems.splice(dropIdx,0,moved);
+      commitHabits();
       renderEditList();
     }
   }
@@ -1101,18 +1176,16 @@ document.getElementById('paste-confirm').addEventListener('click',()=>{
     if(s.startsWith('#')){
       const name=s.replace(/^#+\s*/,'').trim();
       if(!name)return;
-      editItems.push({name:name.slice(0,MAX_NAME_LENGTH),header:true,color:'none'});
+      editItems.push({id:newId(),name:name.slice(0,MAX_NAME_LENGTH),header:true,color:'none'});
       headers++;
       return;
     }
-    // Strip bullets, numbering and checkboxes so a list copied from anywhere
-    // else lands clean.
-    s=s.replace(/^[\u2022\u2023\u25E6\u2043\u2219\u25AA\u25AB\u25CF\u25CB\u2013\u2014\u2010\u2011\u2012\u00B7\u00BB\u203A\u2794\u279C\u27A4\u25B6\u25B8\u25BA\u27A2\uFE63\uFF0D\u2796\u2015\u23AF\-\*\>\~]+\s*/,'');
+    s=s.replace(/^[•‣◦⁃∙▪▫●○–—‐‑‒·»›➔➜➤▶▸►➢﹣－➖―⎯\-\*\>\~]+\s*/,'');
     s=s.replace(/^\d+[\.\)\:\-]\s*/,'');
     s=s.replace(/^\[.\]\s*/,'');
     s=s.trim();
     if(!s)return;
-    editItems.push({name:s.slice(0,MAX_NAME_LENGTH),header:false,color:'none'});
+    editItems.push({id:newId(),name:s.slice(0,MAX_NAME_LENGTH),header:false,color:'none'});
     habits++;
   });
 
@@ -1120,9 +1193,8 @@ document.getElementById('paste-confirm').addEventListener('click',()=>{
     msgEl.textContent='Nothing to add.';msgEl.style.color='var(--accent)';return;
   }
   document.getElementById('paste-modal').classList.remove('show');
+  commitHabits();
   renderEditList();
-  document.getElementById('save-msg').textContent='Not saved yet.';
-  document.getElementById('save-msg').style.color='var(--yellow)';
   showToast(habits+' habit'+(habits!==1?'s':'')+', '+headers+' header'+(headers!==1?'s':'')+' added');
 });
 
@@ -1134,13 +1206,12 @@ let calMonth=new Date().getMonth();let calYear=new Date().getFullYear();
 function getEndDate(){return addDays(store.settings.startDate,store.settings.weeks*7);}
 
 function renderCalendar(){
-  document.getElementById('cal-range-label').textContent=formatDate(store.settings.startDate)+' \u2192 '+formatDate(getEndDate())+' ('+store.settings.weeks+'w)';
+  document.getElementById('cal-range-label').textContent=formatDate(store.settings.startDate)+' → '+formatDate(getEndDate())+' ('+store.settings.weeks+'w)';
   const s=store.settings;
   document.getElementById('cal-legend').innerHTML=
-    `<div class="legend-item"><div class="legend-dot" style="background:var(--green)"></div> \u2265${s.thresh1}%</div>
-     <div class="legend-item"><div class="legend-dot" style="background:var(--yellow)"></div> \u2265${s.thresh2}%</div>
-     <div class="legend-item"><div class="legend-dot" style="background:var(--accent)"></div> <${s.thresh2}%</div>
-     <div class="legend-item"><div class="legend-dot" style="border:1.5px dashed var(--text-dim)"></div> open</div>`;
+    `<div class="legend-item"><div class="legend-dot" style="background:var(--green)"></div> ≥${s.thresh1}%</div>
+     <div class="legend-item"><div class="legend-dot" style="background:var(--yellow)"></div> ≥${s.thresh2}%</div>
+     <div class="legend-item"><div class="legend-dot" style="background:var(--accent)"></div> <${s.thresh2}%</div>`;
   renderCalGrid();
 }
 
@@ -1158,26 +1229,20 @@ function renderCalGrid(){
     if(i<firstDay||day>daysInMonth){cell.className='cal-cell empty';grid.appendChild(cell);continue;}
     const dateStr=`${calYear}-${String(calMonth+1).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
     const inRange=dateStr>=rangeStart&&dateStr<=rangeEnd;
-    const score=scoreForDate(dateStr);
+    const sc=scoreForDate(dateStr);
 
     if(!inRange){cell.className='cal-cell out-of-range';cell.textContent=day;}
-    else if(score!==null){
-      const cat=getScoreColor(score);
+    else if(sc){
+      const cat=getScoreColor(sc.pct);
       const rgb=cat==='good'?'78,204,163':cat==='warn'?'240,192,64':'233,69,96';
-      if(isLocked(dateStr)){
-        cell.className='cal-cell scored';
-        cell.style.background=`rgba(${rgb},0.75)`;
-      }else{
-        cell.className='cal-cell scored open';
-        cell.style.borderColor=`rgb(${rgb})`;
-        cell.style.color=`rgb(${rgb})`;
-      }
-      cell.innerHTML=`<span>${day}</span><span class="cal-score">${Math.round(score)}%</span>`;
+      cell.className='cal-cell scored';
+      cell.style.background=`rgba(${rgb},0.75)`;
+      cell.innerHTML=`<span>${day}</span><span class="cal-score">${Math.round(sc.pct)}%</span>`;
     }
     else if(dateStr>=today){cell.className='cal-cell future';cell.textContent=day;}
     else{cell.className='cal-cell unmarked';cell.textContent=day;}
 
-    cell.addEventListener('click',()=>{currentDate=dateStr;activateTab('today');});
+    cell.addEventListener('click',()=>{activateTab('today');goToDate(dateStr);});
     grid.appendChild(cell);
   }
 }
@@ -1207,14 +1272,14 @@ document.getElementById('save-settings-btn').addEventListener('click',()=>{
 document.getElementById('erase-history-btn').addEventListener('click',()=>{
   const n=Object.keys(store.days).length;
   if(n===0){showToast('No history to erase');return;}
-  if(!confirm('Delete '+n+' recorded day'+(n!==1?'s':'')+'? Your habit list stays. This can\u2019t be undone.'))return;
-  store.days={};saveStore();showToast('History erased');renderDay();
+  if(!confirm('Delete '+n+' recorded day'+(n!==1?'s':'')+'? Your habit list stays. This can’t be undone.'))return;
+  store.days={};saveStore();showToast('History erased');
 });
 
 document.getElementById('start-over-btn').addEventListener('click',()=>{
-  if(!confirm('Delete everything \u2014 your habit list and all recorded days? This can\u2019t be undone.'))return;
+  if(!confirm('Delete everything — your habit list and all recorded days? This can’t be undone.'))return;
   store=defaultStore();saveStore();showToast('Everything deleted');
-  currentDate=todayStr();loadSettings();renderDay();
+  currentDate=todayStr();relock();loadSettings();
 });
 
 // ============================================================
@@ -1226,12 +1291,17 @@ function showToast(msg){const t=document.getElementById('toast');t.textContent=m
 // ============================================================
 // INIT
 // ============================================================
+// Live days always match the current list, including any carried over from
+// the old format.
+syncLiveDays();
+saveStore();
 activateTab('today');
 
 // A home-screen PWA can sit open across midnight, so re-render on return in
 // case "today" moved underneath us.
 document.addEventListener('visibilitychange',()=>{
   if(document.visibilityState!=='visible')return;
+  catchUpToToday();
   if(document.getElementById('panel-today').classList.contains('active'))renderDay();
 });
 

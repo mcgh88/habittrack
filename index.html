@@ -279,6 +279,19 @@ html, body {
   background: var(--surface); border-radius: var(--radius);
   padding: 14px 16px; margin-top: 28px;
 }
+body.hide-how .how-note { display: none; }
+.switch { position: relative; width: 46px; height: 26px; flex-shrink: 0; }
+.switch input { opacity: 0; width: 0; height: 0; position: absolute; }
+.switch .slider {
+  position: absolute; inset: 0; background: var(--bg); border: 1px solid var(--text-faint);
+  border-radius: 26px; cursor: pointer; transition: background 0.2s, border-color 0.2s;
+}
+.switch .slider::before {
+  content: ''; position: absolute; width: 20px; height: 20px; left: 2px; top: 2px;
+  background: var(--text-dim); border-radius: 50%; transition: transform 0.2s, background 0.2s;
+}
+.switch input:checked + .slider { background: var(--accent); border-color: var(--accent); }
+.switch input:checked + .slider::before { transform: translateX(20px); background: #fff; }
 .how-note h3 {
   font-family: var(--mono); font-size: 11px; font-weight: 700;
   letter-spacing: 0.5px; color: var(--text-faint); margin-bottom: 10px;
@@ -453,6 +466,12 @@ input[type="date"] { -webkit-appearance: none; }
   </div>
   <button class="btn btn-green btn-block" id="save-settings-btn">Save settings</button>
 
+  <div class="setting-group" style="margin-top:24px;">
+    <h3>// display</h3>
+    <div class="setting-row"><label for="set-hide-how">Hide "How this works" boxes</label><label class="switch"><input type="checkbox" id="set-hide-how"><span class="slider"></span></label></div>
+    <div class="setting-note" style="margin-top:4px;margin-bottom:0;">Takes effect right away on every tab. No need to save.</div>
+  </div>
+
 
   <div class="setting-group" style="margin-top:24px;">
     <h3>// data</h3>
@@ -566,7 +585,7 @@ function addDays(dateStr,n){const d=parseDate(dateStr);d.setDate(d.getDate()+n);
 function defaultStore(){
   return{
     v:2,
-    settings:{thresh1:80,thresh2:50,startDate:todayStr(),weeks:12},
+    settings:{thresh1:80,thresh2:50,startDate:todayStr(),weeks:12,hideHow:false},
     habits:[],
     notes:'',
     lists:{},
@@ -582,6 +601,7 @@ function cleanSettings(s){
   if(typeof s.thresh2!=='number')s.thresh2=50;
   if(!s.startDate)s.startDate=todayStr();
   if(typeof s.weeks!=='number')s.weeks=12;
+  s.hideHow=!!s.hideHow;
   return s;
 }
 const VALID_MARKS={s:1,f:1,na:1};
@@ -1308,7 +1328,18 @@ function loadSettings(){
   document.getElementById('set-weeks').value=s.weeks;
   document.getElementById('set-thresh1').value=s.thresh1;
   document.getElementById('set-thresh2').value=s.thresh2;
+  document.getElementById('set-hide-how').checked=!!s.hideHow;
+  applyHowVisibility();
 }
+
+function applyHowVisibility(){
+  document.body.classList.toggle('hide-how',!!store.settings.hideHow);
+}
+
+document.getElementById('set-hide-how').addEventListener('change',e=>{
+  store.settings.hideHow=e.target.checked;
+  applyHowVisibility();saveStore();
+});
 
 document.getElementById('save-settings-btn').addEventListener('click',()=>{
   store.settings.startDate=document.getElementById('set-start-date').value||todayStr();
@@ -1344,6 +1375,7 @@ function showToast(msg){const t=document.getElementById('toast');t.textContent=m
 // the old format.
 syncLiveDays();
 saveStore();
+applyHowVisibility();
 activateTab('today');
 
 // A home-screen PWA can sit open across midnight, so re-render on return in

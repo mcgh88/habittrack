@@ -91,7 +91,8 @@ html, body {
   text-align: center; margin-bottom: 12px;
 }
 .day-status.editing { color: var(--yellow); }
-.habit-list.locked .mark-btn { opacity: 0.5; cursor: default; }
+.day-actions-row { display: flex; gap: 8px; margin-top: 20px; }
+.day-actions-row .btn { flex: 1; }
 .score-summary .score-value { font-family: var(--mono); font-size: 42px; font-weight: 700; line-height: 1.05; }
 .score-summary .score-label { font-size: 13px; color: var(--text-dim); }
 .score-bar-wrap { height: 6px; background: var(--surface); border-radius: 3px; overflow: hidden; margin-top: 10px; }
@@ -386,10 +387,10 @@ input[type="date"] { -webkit-appearance: none; }
     <ul class="help-list">
       <li>Mark each habit <strong>S</strong> (success), <strong>F</strong> (fail) or <strong>n/a</strong>. Tap a selected mark again to clear it.</li>
       <li><strong>Score = successes &divide; (successes + fails).</strong> n/a and unmarked don't affect anything. No S or F means no score.</li>
-      <li><strong>Today</strong> (and any future day) always uses your current habit list.</li>
-      <li>At midnight, a day with marks <strong>locks</strong>: it keeps the list and marks it had. A past day you never marked shows nothing.</li>
-      <li><strong>Update to current list</strong> on a past day loads your current list and keeps the marks on habits still in it. You can edit until you leave that day, then it locks again. Use it to fill in a day you forgot.</li>
-      <li>The line under the date always says what the day is doing.</li>
+      <li>Every day starts <strong>empty</strong>: past, today or future.</li>
+      <li><strong>Pull in current habits</strong> copies your habit list onto that day as it is right now. After that, changes on the Habits tab never touch that day.</li>
+      <li>You can change marks on any day that has habits, any time.</li>
+      <li><strong>Re-pull</strong> wipes the day, marks included, and pulls in the current list fresh. <strong>Clear day</strong> empties it back to nothing.</li>
     </ul>
   </div>
 </div>
@@ -420,8 +421,7 @@ input[type="date"] { -webkit-appearance: none; }
     <ul class="help-list">
       <li>This is your plan. <strong>Changes save instantly.</strong></li>
       <li>Tap a name to <strong>rename</strong>, drag the handle to <strong>reorder</strong>, &times; to <strong>delete</strong>.</li>
-      <li>Every habit has a permanent identity. <strong>Renaming or moving</strong> keeps its history.</li>
-      <li><strong>Adding or deleting</strong> changes today only. Locked past days keep their list until you update them. Deleting removes today's mark for that habit.</li>
+      <li>This list is only a template. <strong>Nothing here changes any day</strong>; it decides what the next pull-in on Today brings in.</li>
       <li><strong>Headers</strong> are labels with no score. Tap the dot to colour one.</li>
       <li><strong>Paste list:</strong> lines starting with # become headers, everything else a habit.</li>
       <li><strong>Notes</strong> show at the bottom of Today.</li>
@@ -564,14 +564,12 @@ function addDays(dateStr,n){const d=parseDate(dateStr);d.setDate(d.getDate()+n);
 //     deleting retires it. Marks are stored by id, never by name or position.
 //   • Marks: 's' success, 'f' fail, 'na'. Unmarked = no entry. n/a and
 //     unmarked never affect the score: score = s / (s + f).
-//   • Today (and any future day) always uses the current habit list.
-//   • Only days with at least one mark are stored. Each stored day points at
-//     a saved copy of its list. Days with identical lists share one copy.
-//   • A stored day whose date has passed is locked: its list and marks are
-//     fixed. "Update to current list" loads the current list onto it, keeps
-//     the marks of habits still in it (by id), and makes it editable until
-//     you leave that day.
-//   • A past day with no marks shows nothing.
+//   • Every day starts empty. A day only gets habits when you pull in the
+//     current list; it then keeps its own copy, untouched by later edits.
+//   • Re-pulling wipes the day's marks and copies the current list fresh.
+//     Clearing deletes the day.
+//   • A stored day points at a saved copy of its list. Days with identical
+//     lists share one copy. A pulled-in day with no marks is still stored.
 //
 // store = {
 //   v: 2,
@@ -622,7 +620,6 @@ function normalize(data){
     const day=d.days[k];
     if(!day||!d.lists[day.list]||!day.marks||typeof day.marks!=='object'){delete d.days[k];return;}
     Object.keys(day.marks).forEach(id=>{if(!VALID_MARKS[day.marks[id]])delete day.marks[id];});
-    if(Object.keys(day.marks).length===0)delete d.days[k];
   });
   // nextId must stay ahead of every id ever handed out.
   let maxN=0;
@@ -703,7 +700,6 @@ function gcLists(){
 
 let store=getStore();
 let currentDate=todayStr();
-let unlockedDate=null; // a past day opened with "Update to current list"
 let lastToday=todayStr();
 // If midnight passed while the app was open, and you were looking at
 // "today", follow today to the new date.
@@ -718,12 +714,7 @@ let editItems=null;
 function newId(){return 'h'+(store.nextId++);}
 
 // ---- day helpers ----
-function isPast(dateStr){return dateStr<todayStr();}
-// Live = follows the current list: today, the future, or the one past day
-// you've just updated.
-function isLive(dateStr){return !isPast(dateStr)||dateStr===unlockedDate;}
 function dayItems(dateStr){
-  if(isLive(dateStr))return store.habits;
   const day=store.days[dateStr];
   return day?store.lists[day.list]:null;
 }
@@ -732,30 +723,13 @@ function dayMarks(dateStr){
   return day?day.marks:{};
 }
 
-// Re-point every live day at the current list. Marks for habits that are no
-// longer in it are dropped; a day left with no marks stops being stored.
-function syncLiveDays(){
-  const key=internList(store.habits);
-  const ids=new Set(store.habits.filter(h=>!h.header).map(h=>h.id));
-  Object.keys(store.days).forEach(date=>{
-    if(!isLive(date))return;
-    const day=store.days[date];
-    Object.keys(day.marks).forEach(id=>{if(!ids.has(id))delete day.marks[id];});
-    if(Object.keys(day.marks).length===0){delete store.days[date];return;}
-    day.list=key;
-  });
-}
-
+// Toggle a mark on a day that has habits. The day's list never changes here.
 function setMark(dateStr,id,mark){
-  let day=store.days[dateStr];
-  if(!day)day=store.days[dateStr]={list:internList(store.habits),marks:{}};
+  const day=store.days[dateStr];
+  if(!day)return;
   if(day.marks[id]===mark)delete day.marks[id];
   else day.marks[id]=mark;
-  if(Object.keys(day.marks).length===0)delete store.days[dateStr];
-  else day.list=internList(store.habits);
 }
-
-function relock(){unlockedDate=null;}
 
 // Scoring, one rule everywhere: successes / (successes + fails).
 function calcScore(items,marks){
@@ -785,7 +759,6 @@ function getScoreCSSColor(pct){const c=getScoreColor(pct);return c==='good'?'var
 // TABS
 // ============================================================
 function activateTab(tab){
-  relock();
   catchUpToToday();
   document.querySelectorAll('.tab-btn').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));
   document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
@@ -803,7 +776,6 @@ document.querySelectorAll('.tab-btn').forEach(btn=>{
 // TODAY
 // ============================================================
 function goToDate(dateStr){
-  if(dateStr!==currentDate)relock();
   currentDate=dateStr;
   renderDay();
 }
@@ -818,49 +790,30 @@ function renderDay(){
   const scoreEl=document.getElementById('score-area');
   const listEl=document.getElementById('day-list');
   const actionsEl=document.getElementById('day-actions');
-
-  const past=isPast(currentDate);
-  const live=isLive(currentDate);
-  const stored=!!store.days[currentDate];
+  const day=store.days[currentDate];
   const items=dayItems(currentDate);
   const marks=dayMarks(currentDate);
-
-  // Status line: says in plain words what this day is doing.
-  statusEl.classList.toggle('editing',past&&live);
-  if(!past)statusEl.textContent=isToday?'Using your current habit list':'Future day · using your current habit list';
-  else if(live)statusEl.textContent='Editing · locks again when you leave this day';
-  else if(stored)statusEl.textContent='\u{1F512} Locked · kept the list it had';
-  else statusEl.textContent='Nothing recorded';
-
-  // Update button: on every past day that isn't already being edited.
   listEl.innerHTML='';
   actionsEl.innerHTML='';
-  let updateBtn=null;
-  if(past&&!live){
-    updateBtn=document.createElement('button');
-    updateBtn.className='btn btn-sm btn-outline btn-block';
-    updateBtn.id='update-day-btn';
-    updateBtn.style.marginTop=stored?'20px':'0';
-    updateBtn.textContent='Update to current list';
-    updateBtn.addEventListener('click',updatePastDay);
-    actionsEl.appendChild(updateBtn);
-  }
+  statusEl.classList.remove('editing');
 
-  // A past day with no marks shows nothing.
-  if(past&&!live&&!stored){
+  // Empty day: just the pull-in button.
+  if(!day){
+    statusEl.textContent='Empty · no habits on this day';
     scoreEl.innerHTML='';
-    listEl.innerHTML='';
-    listEl.classList.remove('locked');
-    // Put the button where the list would be.
-    listEl.appendChild(updateBtn);
+    const btn=document.createElement('button');
+    btn.className='btn btn-green btn-block';
+    btn.textContent='Pull in current habits';
+    btn.addEventListener('click',pullInDay);
+    listEl.appendChild(btn);
     renderDayNotes();
     return;
   }
 
-  listEl.classList.toggle('locked',!live);
+  statusEl.textContent='Has its own copy of your habits';
 
   // Score
-  const sc=stored?calcScore(items,marks):null;
+  const sc=calcScore(items,marks);
   if(!sc){
     scoreEl.innerHTML=`
       <div class="score-summary">
@@ -879,53 +832,74 @@ function renderDay(){
 
   // List
   if(!items.some(h=>!h.header)){
-    listEl.innerHTML=`<div class="empty-msg">No habits yet.<br>Add some on the Habits tab.</div>`;
-    renderDayNotes();
-    return;
-  }
-  listEl.innerHTML='';
-  items.forEach(h=>{
-    if(h.header){
+    listEl.innerHTML=`<div class="empty-msg">No habits on this day.</div>`;
+  }else{
+    items.forEach(h=>{
+      if(h.header){
+        const div=document.createElement('div');
+        div.className='section-header';
+        div.textContent=h.name;
+        div.style.color=colorHex(h.color);
+        div.style.borderBottomColor=ruleColor(h.color);
+        listEl.appendChild(div);
+        return;
+      }
+      const mark=marks[h.id];
       const div=document.createElement('div');
-      div.className='section-header';
-      div.textContent=h.name;
-      div.style.color=colorHex(h.color);
-      div.style.borderBottomColor=ruleColor(h.color);
+      div.className='habit-item';
+      div.innerHTML=`
+        <span class="habit-name">${escHtml(h.name)}</span>
+        <div class="habit-buttons">
+          <button class="mark-btn ${mark==='s'?'selected-s':''}" data-id="${h.id}" data-mark="s">S</button>
+          <button class="mark-btn ${mark==='f'?'selected-f':''}" data-id="${h.id}" data-mark="f">F</button>
+          <button class="mark-btn ${mark==='na'?'selected-na':''}" data-id="${h.id}" data-mark="na">n/a</button>
+        </div>`;
       listEl.appendChild(div);
-      return;
-    }
-    const mark=marks[h.id];
-    const div=document.createElement('div');
-    div.className='habit-item';
-    div.innerHTML=`
-      <span class="habit-name">${escHtml(h.name)}</span>
-      <div class="habit-buttons">
-        <button class="mark-btn ${mark==='s'?'selected-s':''}" data-id="${h.id}" data-mark="s">S</button>
-        <button class="mark-btn ${mark==='f'?'selected-f':''}" data-id="${h.id}" data-mark="f">F</button>
-        <button class="mark-btn ${mark==='na'?'selected-na':''}" data-id="${h.id}" data-mark="na">n/a</button>
-      </div>`;
-    listEl.appendChild(div);
-  });
-  listEl.querySelectorAll('.mark-btn').forEach(btn=>{
-    btn.addEventListener('click',()=>{
-      if(!isLive(currentDate)){showToast('Locked — tap Update to current list to edit');return;}
-      setMark(currentDate,btn.dataset.id,btn.dataset.mark);
-      saveStore();renderDay();
     });
-  });
+    listEl.querySelectorAll('.mark-btn').forEach(btn=>{
+      btn.addEventListener('click',()=>{
+        setMark(currentDate,btn.dataset.id,btn.dataset.mark);
+        saveStore();renderDay();
+      });
+    });
+  }
+
+  // Re-pull / Clear
+  const row=document.createElement('div');
+  row.className='day-actions-row';
+  const re=document.createElement('button');
+  re.className='btn btn-sm btn-outline';
+  re.textContent='Re-pull current habits';
+  re.addEventListener('click',pullInDay);
+  const cl=document.createElement('button');
+  cl.className='btn btn-sm btn-danger';
+  cl.textContent='Clear day';
+  cl.addEventListener('click',clearDay);
+  row.appendChild(re);row.appendChild(cl);
+  actionsEl.appendChild(row);
 
   renderDayNotes();
 }
 
-function updatePastDay(){
-  const day=store.days[currentDate];
-  if(day){
-    const ids=new Set(store.habits.filter(h=>!h.header).map(h=>h.id));
-    const lost=Object.keys(day.marks).filter(id=>!ids.has(id)).length;
-    if(lost>0&&!confirm(lost+' mark'+(lost!==1?'s are':' is')+' on habit'+(lost!==1?'s':'')+' you’ve since deleted, and will be removed. Update '+formatDate(currentDate)+'?'))return;
-  }
-  unlockedDate=currentDate;
-  syncLiveDays();
+function markCount(dateStr){
+  const day=store.days[dateStr];
+  return day?Object.keys(day.marks).length:0;
+}
+
+// Copy the current list onto this day. Any existing marks are wiped.
+function pullInDay(){
+  if(!store.habits.some(h=>!h.header)){showToast('Add habits on the Habits tab first');return;}
+  const n=markCount(currentDate);
+  if(n>0&&!confirm('Wipe '+n+' mark'+(n!==1?'s':'')+' on '+formatDate(currentDate)+' and pull in your current habits?'))return;
+  store.days[currentDate]={list:internList(store.habits),marks:{}};
+  saveStore();
+  renderDay();
+}
+
+function clearDay(){
+  const n=markCount(currentDate);
+  if(n>0&&!confirm('Clear '+formatDate(currentDate)+'? Its '+n+' mark'+(n!==1?'s':'')+' will be deleted.'))return;
+  delete store.days[currentDate];
   saveStore();
   renderDay();
 }
@@ -949,10 +923,9 @@ function renderHabits(){
   renderEditList();
 }
 
-// Write the edited list through: today and future days follow it at once.
+// Save the edited list. Days are never affected; it's only what the next pull-in copies.
 function commitHabits(){
   store.habits=editItems.map(h=>cleanItem(Object.assign({},h,{name:h.name.trim()})));
-  syncLiveDays();
   saveStore();
 }
 
@@ -1018,7 +991,7 @@ function renderEditList(){
       const it=editItems[idx];
       const what=it.header?'header':'habit';
       const name=it.name.trim()||'this '+what;
-      const extra=it.header?'':' It leaves today’s list along with today’s mark. Locked past days keep it.';
+      const extra=' Days that already have it keep it.';
       if(!confirm('Delete '+what+' “'+name+'”?'+extra))return;
       editItems.splice(idx,1);
       commitHabits();
@@ -1168,7 +1141,7 @@ document.getElementById('add-header-btn').addEventListener('click',()=>openEditM
 document.getElementById('clear-list-btn').addEventListener('click',()=>{
   if(editItems.length===0){showToast('List is already empty');return;}
   const n=editItems.length;
-  if(!confirm('Delete all '+n+' row'+(n!==1?'s':'')+'? Today’s marks go with them. Locked past days are not affected.'))return;
+  if(!confirm('Delete all '+n+' row'+(n!==1?'s':'')+'? Days that already have habits are not affected.'))return;
   editItems=[];
   commitHabits();
   renderEditList();
@@ -1359,7 +1332,7 @@ document.getElementById('erase-history-btn').addEventListener('click',()=>{
 document.getElementById('start-over-btn').addEventListener('click',()=>{
   if(!confirm('Delete everything — your habit list and all recorded days? This can’t be undone.'))return;
   store=defaultStore();saveStore();showToast('Everything deleted');
-  currentDate=todayStr();relock();loadSettings();
+  currentDate=todayStr();loadSettings();
 });
 
 // ============================================================
@@ -1371,9 +1344,6 @@ function showToast(msg){const t=document.getElementById('toast');t.textContent=m
 // ============================================================
 // INIT
 // ============================================================
-// Live days always match the current list, including any carried over from
-// the old format.
-syncLiveDays();
 saveStore();
 applyHowVisibility();
 activateTab('today');

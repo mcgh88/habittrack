@@ -182,13 +182,14 @@ html, body {
 /* ---- DAY: NOTE FOR THIS DAY ---- */
 .day-note-text {
   display: block; width: 100%; background: none; border: none;
-  padding: 10px 2px; margin-top: 10px; text-align: left; cursor: pointer;
+  padding: 0 0 4px; text-align: left; cursor: pointer;
   font-family: var(--mono); font-size: 12px; line-height: 1.6;
   color: var(--text-dim); white-space: pre-wrap; word-break: break-word;
 }
-.day-note-text.empty { text-align: center; color: var(--text-faint); }
+.day-note-text.empty { color: var(--text-faint); }
+#day-notes:not(:empty) { margin-bottom: 14px; }
 .day-note-input {
-  display: block; width: 100%; min-height: 60px; margin-top: 10px;
+  display: block; width: 100%; min-height: 60px;
   background: var(--bg); border: 1px solid var(--text-faint); border-radius: 8px;
   color: var(--text); font-family: var(--mono); font-size: 16px; line-height: 1.5;
   padding: 10px; outline: none; resize: none; overflow: hidden;
@@ -365,6 +366,11 @@ body.hide-how .how-note { display: none; }
 .modal-msg { font-family: var(--mono); font-size: 12px; padding: 8px 0 0; min-height: 20px; }
 .modal-buttons { display: flex; gap: 8px; }
 
+#dialog-text {
+  font-family: var(--mono); font-size: 15px; line-height: 1.5; text-align: center;
+  white-space: pre-wrap; word-break: break-word; margin-bottom: 20px;
+}
+
 /* The edit modal sits near the top so the keyboard opens beneath it rather
    than over it; the textarea is then sized to whatever room is left. */
 .modal-overlay.top-anchor { align-items: flex-start; padding-top: 14px; }
@@ -418,8 +424,7 @@ input[type="date"] { -webkit-appearance: none; }
   <div class="score-area" id="score-area"></div>
   <div class="habit-list" id="day-list"></div>
   <div id="day-actions"></div>
-  <div id="day-note"></div>
-  <div id="day-notes"></div>
+  <div class="notes-readout"><div class="notes-title">NOTES</div><div id="day-notes"></div><div class="notes-title">THIS DAY ONLY</div><div id="day-note"></div></div>
   <div class="how-note">
     <h3>HOW THIS WORKS</h3>
     <ul class="help-list">
@@ -430,7 +435,7 @@ input[type="date"] { -webkit-appearance: none; }
       <li>You can change marks on any day that has habits, any time.</li>
       <li><strong>Squares view</strong> (Settings): tap a square to cycle blank &rarr; green (S) &rarr; red (F) &rarr; grey (n/a) &rarr; blank. Hold a square to see its full name.</li>
       <li><strong>Re-pull</strong> wipes the day, marks included, and pulls in the current list fresh. <strong>Clear day</strong> removes its habits and marks.</li>
-      <li><strong>+ Note</strong> adds a note to that one day. Tap a note to edit it; delete the text to remove it. Re-pull and Clear day leave it alone.</li>
+      <li><strong>This day only</strong>, in the Notes box, holds a note for that one day. Tap it to edit it; delete the text to remove it. Re-pull and Clear day leave it alone.</li>
     </ul>
   </div>
 </div>
@@ -555,6 +560,17 @@ input[type="date"] { -webkit-appearance: none; }
     <div class="modal-buttons">
       <button class="btn btn-outline btn-block" id="paste-cancel">Cancel</button>
       <button class="btn btn-green btn-block" id="paste-confirm">Add to list</button>
+    </div>
+  </div>
+</div>
+
+<!-- MESSAGE / QUESTION POPUP -->
+<div class="modal-overlay" id="dialog-modal">
+  <div class="modal" role="alertdialog" aria-modal="true" aria-labelledby="dialog-text">
+    <div id="dialog-text"></div>
+    <div class="modal-buttons">
+      <button class="btn btn-outline btn-block" id="dialog-cancel">Cancel</button>
+      <button class="btn btn-green btn-block" id="dialog-ok">OK</button>
     </div>
   </div>
 </div>
@@ -970,7 +986,7 @@ function attachSquareTouch(el,h){
   let timer=null,held=false,x0=0,y0=0,active=false;
   el.addEventListener('pointerdown',e=>{
     active=true;held=false;x0=e.clientX;y0=e.clientY;
-    timer=setTimeout(()=>{held=true;showToast(h.name,3500,true);},500);
+    timer=setTimeout(()=>{held=true;showDialog(h.name);},500);
   });
   el.addEventListener('pointermove',e=>{
     if(active&&(Math.abs(e.clientX-x0)>10||Math.abs(e.clientY-y0)>10)){active=false;clearTimeout(timer);}
@@ -992,15 +1008,16 @@ function markCount(dateStr){
 }
 
 // Copy the current list onto this day. Any existing marks are wiped.
-function pullInDay(){
+async function pullInDay(){
   if(!store.habits.some(h=>!h.header)){showToast('Add habits on the Habits tab first');return;}
-  const isRepull=!!store.days[currentDate];
-  const n=markCount(currentDate);
-  if(n>0&&!confirm('Wipe '+n+' mark'+(n!==1?'s':'')+' on '+formatDate(currentDate)+' and pull in your current habits?'))return;
-  store.days[currentDate]={list:internList(store.habits),marks:{}};
+  const date=currentDate; // the day asked about, even if the view moves on
+  const isRepull=!!store.days[date];
+  const n=markCount(date);
+  if(n>0&&!await showDialog('Wipe '+n+' mark'+(n!==1?'s':'')+' on '+formatDate(date)+' and pull in your current habits?',{ok:'Wipe',cancel:true}))return;
+  store.days[date]={list:internList(store.habits),marks:{}};
   saveStore();
   renderDay();
-  if(isRepull)showToast('Current habits re-pulled');
+  if(isRepull)showDialog('Current habits re-pulled');
 }
 
 function clearDay(){
@@ -1017,7 +1034,7 @@ function renderDayNote(){
   const text=store.dayNotes[currentDate]||'';
   const btn=document.createElement('button');
   btn.className='day-note-text'+(text?'':' empty');
-  btn.textContent=text||'+ Note';
+  btn.textContent=text||'+ Add';
   btn.addEventListener('click',editDayNote);
   el.replaceChildren(btn);
 }
@@ -1042,8 +1059,7 @@ function editDayNote(){
 
 function renderDayNotes(){
   const el=document.getElementById('day-notes');
-  if(!store.notes.trim()){el.innerHTML='';return;}
-  el.innerHTML=`<div class="notes-readout"><div class="notes-title">NOTES</div>${escHtml(store.notes)}</div>`;
+  el.textContent=store.notes.trim()?store.notes:'';
 }
 
 document.getElementById('prev-day').addEventListener('click',()=>goToDate(addDays(currentDate,-1)));
@@ -1481,6 +1497,31 @@ document.getElementById('start-over-btn').addEventListener('click',()=>{
 // UTILS
 // ============================================================
 function escHtml(s){const d=document.createElement('div');d.textContent=s;return d.innerHTML;}
+// In-app popup. Stays until a button is tapped; resolves true for OK, false for Cancel.
+let dialogDone=null,dialogArmed=false;
+function showDialog(text,opts){
+  opts=opts||{};
+  document.getElementById('dialog-text').textContent=text;
+  const ok=document.getElementById('dialog-ok'),cancel=document.getElementById('dialog-cancel');
+  ok.textContent=opts.ok||'OK';
+  ok.className='btn btn-block '+(opts.cancel?'btn-danger':'btn-green');
+  cancel.style.display=opts.cancel?'':'none';
+  dialogArmed=false;
+  document.getElementById('dialog-modal').classList.add('show');
+  return new Promise(res=>{dialogDone=res;});
+}
+// A popup opened by a long press appears under the finger. Only count taps
+// that start on the popup, so lifting that finger can't dismiss it.
+document.getElementById('dialog-modal').addEventListener('pointerdown',()=>{dialogArmed=true;});
+[['dialog-ok',true],['dialog-cancel',false]].forEach(([id,val])=>{
+  document.getElementById(id).addEventListener('click',e=>{
+    if(!dialogArmed&&e.detail!==0)return;
+    document.getElementById('dialog-modal').classList.remove('show');
+    const done=dialogDone;dialogDone=null;
+    if(done)done(val);
+  });
+});
+
 let toastTimer=null;
 function showToast(msg,ms,wrap){const t=document.getElementById('toast');t.textContent=msg;t.classList.toggle('wrap',!!wrap);t.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),ms||2000);}
 

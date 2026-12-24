@@ -429,7 +429,7 @@ input[type="date"] { -webkit-appearance: none; }
       <li><strong>Pull in current habits</strong> copies your habit list onto that day as it is right now. After that, changes on the Habits tab never touch that day.</li>
       <li>You can change marks on any day that has habits, any time.</li>
       <li><strong>Squares view</strong> (Settings): tap a square to cycle blank &rarr; green (S) &rarr; red (F) &rarr; grey (n/a) &rarr; blank. Hold a square to see its full name.</li>
-      <li><strong>Re-pull</strong> wipes the day, marks included, and pulls in the current list fresh. <strong>Clear day</strong> removes its habits and marks.</li>
+      <li><strong>Re-pull</strong> updates the day to your current list. Habits still on the list keep their marks, even if renamed or moved. Deleted habits drop off, marks included. <strong>Clear day</strong> removes its habits and marks.</li>
       <li><strong>This day only</strong>, in the Notes box, holds a note for that one day. Tap it to edit it; delete the text to remove it. Re-pull and Clear day leave it alone.</li>
     </ul>
   </div>
@@ -607,7 +607,8 @@ function addDays(dateStr,n){const d=parseDate(dateStr);d.setDate(d.getDate()+n);
 //     unmarked never affect the score: score = s / (s + f).
 //   • Every day starts empty. A day only gets habits when you pull in the
 //     current list; it then keeps its own copy, untouched by later edits.
-//   • Re-pulling wipes the day's marks and copies the current list fresh.
+//   • Re-pulling copies the current list again. Marks carry over by id; marks
+//     for habits no longer on the list are dropped, after asking.
 //     Clearing deletes the day.
 //   • A stored day points at a saved copy of its list. Days with identical
 //     lists share one copy. A pulled-in day with no marks is still stored.
@@ -991,14 +992,17 @@ function markCount(dateStr){
   return day?Object.keys(day.marks).length:0;
 }
 
-// Copy the current list onto this day. Any existing marks are wiped.
+// Copy the current list onto this day. Marks carry over by habit id, so renamed
+// or moved habits keep theirs; marks for habits no longer on the list are lost.
 function pullInDay(){
   if(!store.habits.some(h=>!h.header)){showToast('Add habits on the Habits tab first');return;}
   const date=currentDate; // the day asked about, even if the view moves on
   const isRepull=!!store.days[date];
-  const n=markCount(date);
-  if(n>0&&!confirm('Wipe '+n+' mark'+(n!==1?'s':'')+' on '+formatDate(date)+' and pull in your current habits?'))return;
-  store.days[date]={list:internList(store.habits),marks:{}};
+  const old=dayMarks(date),marks={};
+  store.habits.forEach(h=>{if(!h.header&&old[h.id])marks[h.id]=old[h.id];});
+  const lost=Object.keys(old).length-Object.keys(marks).length;
+  if(lost>0&&!confirm(lost+' mark'+(lost!==1?'s':'')+' on '+formatDate(date)+' will be lost because '+(lost!==1?'those habits are':'that habit is')+' no longer on your list. Re-pull anyway?'))return;
+  store.days[date]={list:internList(store.habits),marks};
   saveStore();
   renderDay();
   // Deferred so the refreshed day is on screen behind the dialog.

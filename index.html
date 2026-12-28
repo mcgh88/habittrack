@@ -19,6 +19,7 @@
   --accent: #e94560;
   --green: #4ecca3;
   --yellow: #f0c040;
+  --purple: #b388ff;
   --text: #eaeaea;
   --text-dim: #8892a4;
   --text-faint: #555e70;
@@ -114,6 +115,7 @@ html, body {
   cursor: pointer; transition: all 0.15s;
 }
 .mark-btn.selected-s { background: var(--green); color: var(--bg); border-color: var(--green); }
+.mark-btn.selected-a { background: var(--purple); color: var(--bg); border-color: var(--purple); }
 .mark-btn.selected-f { background: var(--accent); color: white; border-color: var(--accent); }
 .mark-btn.selected-na { background: var(--surface2); color: var(--text); border-color: var(--text-dim); }
 
@@ -134,6 +136,7 @@ html, body {
 }
 .sq:active { transform: scale(0.96); }
 .sq.m-s { background: var(--green); border-color: var(--green); color: var(--bg); }
+.sq.m-a { background: var(--purple); border-color: var(--purple); color: var(--bg); }
 .sq.m-f { background: var(--accent); border-color: var(--accent); color: #fff; }
 .sq.m-na { background: #4a5060; border-color: #4a5060; color: var(--text); }
 
@@ -428,7 +431,8 @@ input[type="date"] { -webkit-appearance: none; }
       <li>Every day starts <strong>empty</strong>: past, today or future.</li>
       <li><strong>Pull in current habits</strong> copies your habit list onto that day as it is right now. After that, changes on the Habits tab never touch that day.</li>
       <li>You can change marks on any day that has habits, any time.</li>
-      <li><strong>Squares view</strong> (Settings): tap a square to cycle blank &rarr; green (S) &rarr; red (F) &rarr; grey (n/a) &rarr; blank. Hold a square to see its full name.</li>
+      <li><strong>Squares view</strong> (Settings): tap a square to cycle blank &rarr; green (S) &rarr; red (F) &rarr; grey (n/a) &rarr; purple (allowance) &rarr; blank. Hold a square to see its full name.</li>
+      <li><strong>Purple = allowance:</strong> you didn't quite hit it, but for a valid reason, so it counts as a success, exactly like green. Set it in Squares view; in the list view it shows as a purple S.</li>
       <li><strong>Re-pull</strong> updates the day to your current list. Habits still on the list keep their marks, even if renamed or moved. Deleted habits drop off, marks included. <strong>Clear day</strong> removes its habits and marks.</li>
       <li><strong>This day only</strong>, in the Notes box, holds a note for that one day. Tap it to edit it; delete the text to remove it. Re-pull and Clear day leave it alone.</li>
     </ul>
@@ -603,8 +607,9 @@ function addDays(dateStr,n){const d=parseDate(dateStr);d.setDate(d.getDate()+n);
 // THE RULES
 //   • Every habit and header has a permanent id. Renaming or moving keeps it;
 //     deleting retires it. Marks are stored by id, never by name or position.
-//   • Marks: 's' success, 'f' fail, 'na'. Unmarked = no entry. n/a and
-//     unmarked never affect the score: score = s / (s + f).
+//   • Marks: 's' success, 'a' allowance (scores exactly as a success, shown
+//     purple), 'f' fail, 'na'. Unmarked = no entry. n/a and unmarked never
+//     affect the score: score = (s + a) / (s + a + f).
 //   • Every day starts empty. A day only gets habits when you pull in the
 //     current list; it then keeps its own copy, untouched by later edits.
 //   • Re-pulling copies the current list again. Marks carry over by id; marks
@@ -620,7 +625,7 @@ function addDays(dateStr,n){const d=parseDate(dateStr);d.setDate(d.getDate()+n);
 //   notes: '',
 //   dayNotes: {'YYYY-MM-DD': text},          // separate from days, so re-pull/clear keep it
 //   lists: {key: [{id, name, header, color}]}, // saved copies, shared
-//   days: {'YYYY-MM-DD': {list: key, marks: {id: 's'|'f'|'na'}}},
+//   days: {'YYYY-MM-DD': {list: key, marks: {id: 's'|'a'|'f'|'na'}}},
 //   nextId: n
 // }
 function defaultStore(){
@@ -647,7 +652,7 @@ function cleanSettings(s){
   s.squares=!!s.squares;
   return s;
 }
-const VALID_MARKS={s:1,f:1,na:1};
+const VALID_MARKS={s:1,a:1,f:1,na:1};
 
 function normalize(data){
   const d=Object.assign(defaultStore(),data||{});
@@ -780,8 +785,8 @@ function setMark(dateStr,id,mark){
   else day.marks[id]=mark;
 }
 
-// Squares view: blank -> s -> f -> na -> blank.
-const CYCLE={undefined:'s',s:'f',f:'na',na:undefined};
+// Squares view: blank -> s -> f -> na -> a -> blank.
+const CYCLE={undefined:'s',s:'f',f:'na',na:'a',a:undefined};
 function cycleMark(dateStr,id){
   const day=store.days[dateStr];
   if(!day)return;
@@ -790,12 +795,13 @@ function cycleMark(dateStr,id){
 }
 
 // Scoring, one rule everywhere: successes / (successes + fails).
+// An allowance ('a') is a success.
 function calcScore(items,marks){
   let s=0,f=0;
   items.forEach(h=>{
     if(h.header)return;
     const m=marks[h.id];
-    if(m==='s')s++;else if(m==='f')f++;
+    if(m==='s'||m==='a')s++;else if(m==='f')f++;
   });
   return(s+f===0)?null:{pct:s/(s+f)*100,s,f};
 }
@@ -911,7 +917,7 @@ function renderDay(){
       div.innerHTML=`
         <span class="habit-name">${escHtml(h.name)}</span>
         <div class="habit-buttons">
-          <button class="mark-btn ${mark==='s'?'selected-s':''}" data-id="${h.id}" data-mark="s">S</button>
+          <button class="mark-btn ${mark==='s'?'selected-s':mark==='a'?'selected-a':''}" data-id="${h.id}" data-mark="${mark==='a'?'a':'s'}">S</button>
           <button class="mark-btn ${mark==='f'?'selected-f':''}" data-id="${h.id}" data-mark="f">F</button>
           <button class="mark-btn ${mark==='na'?'selected-na':''}" data-id="${h.id}" data-mark="na">n/a</button>
         </div>`;

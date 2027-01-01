@@ -246,6 +246,8 @@ html, body {
 .add-block { margin-bottom: 20px; }
 .add-buttons { display: flex; gap: 8px; }
 .add-buttons .btn { flex: 1; }
+.add-block.bottom { margin: 12px 0 0; }
+#edit-list:has(.empty-msg) + .add-block.bottom { display: none; }
 
 /* ---- HABITS: EDIT LIST ---- */
 .edit-item {
@@ -409,6 +411,14 @@ body.hide-how .how-note { display: none; }
   font-family: var(--mono); font-size: 11px; color: var(--text-faint);
   text-align: right; margin-bottom: 12px;
 }
+.place-row { margin-bottom: 16px; }
+.place-row label { display: block; font-size: 13px; color: var(--text-dim); margin-bottom: 6px; }
+.place-row select {
+  width: 100%; height: 44px; padding: 0 10px; background: var(--bg); color: var(--text);
+  border: 1px solid var(--text-faint); border-radius: 8px; outline: none;
+  font-family: var(--mono); font-size: 16px; text-overflow: ellipsis;
+}
+.place-row select:focus { border-color: var(--accent); }
 .char-count.near { color: var(--yellow); }
 .char-count.at { color: var(--accent); }
 .panel::-webkit-scrollbar { width: 4px; }
@@ -487,6 +497,12 @@ input[type="date"] { -webkit-appearance: none; }
     </div>
   </div>
   <div id="edit-list"></div>
+  <div class="add-block bottom">
+    <div class="add-buttons">
+      <button class="btn btn-sm btn-outline" id="add-habit-btn-2">+ Habit</button>
+      <button class="btn btn-sm btn-outline" id="add-header-btn-2">+ Header</button>
+    </div>
+  </div>
   <div class="notes-edit">
     <label for="notes-input">Notes</label>
     <textarea id="notes-input" placeholder="Rules, criteria, reminders. Shown at the bottom of Today."></textarea>
@@ -498,6 +514,7 @@ input[type="date"] { -webkit-appearance: none; }
       <li>This is your plan. <strong>Changes save instantly.</strong></li>
       <li>Tap a name to <strong>rename</strong>, drag the handle to <strong>reorder</strong>, &times; to <strong>delete</strong>.</li>
       <li>This list is only a template. <strong>Nothing here changes any day</strong>; it decides what the next pull-in on Today brings in.</li>
+      <li>When adding, <strong>Place in</strong> puts a habit at the end of that header's group; <strong>Place after</strong> puts a header after that whole group. Leave it alone to add to the end.</li>
       <li><strong>Headers</strong> are labels with no score. Tap the dot to colour one.</li>
       <li><strong>Paste list:</strong> lines starting with # become headers, everything else a habit.</li>
       <li><strong>Notes</strong> show at the bottom of Today.</li>
@@ -574,6 +591,7 @@ input[type="date"] { -webkit-appearance: none; }
     <h2 id="edit-modal-title">Habit</h2>
     <textarea id="edit-modal-text" placeholder="Name..." autocomplete="off" autocapitalize="sentences"></textarea>
     <div class="char-count" id="edit-modal-count"></div>
+    <div class="place-row" id="edit-place-row"><label for="edit-place" id="edit-place-label"></label><select id="edit-place"></select></div>
     <div class="modal-buttons">
       <button class="btn btn-outline btn-block" id="edit-cancel">Cancel</button>
       <button class="btn btn-green btn-block" id="edit-done">Done</button>
@@ -1334,6 +1352,31 @@ function sizeEditModal(){
   emText.style.height=Math.max(minH,Math.min(wanted,capH,Math.max(minH,room)))+'px';
 }
 
+// Where a new row goes. Adding only: renaming never moves anything.
+// '' = end of list, '^' = above the first header, otherwise a header's id.
+const emPlaceRow=document.getElementById('edit-place-row');
+const emPlace=document.getElementById('edit-place');
+function fillPlace(mode){
+  const headers=editItems.filter(h=>h.header);
+  emPlaceRow.style.display=(mode==='edit'||!headers.length)?'none':'';
+  const forHeader=mode==='add-header';
+  document.getElementById('edit-place-label').textContent=forHeader?'Place after':'Place in';
+  const top=!forHeader?'No header (top of list)':editItems[0]&&editItems[0].header?'At the top':'Before the first header';
+  const opts=[['','End of list'],['^',top]].concat(headers.map(h=>[h.id,h.name.length>50?h.name.slice(0,49)+'…':h.name]));
+  emPlace.replaceChildren(...opts.map(([v,t])=>new Option(t,v)));
+  emPlace.value='';
+}
+function placeIndex(place){
+  if(!place)return editItems.length;
+  let i=0;
+  if(place!=='^'){
+    i=editItems.findIndex(h=>h.id===place)+1;
+    if(i===0)return editItems.length;
+  }
+  while(i<editItems.length&&!editItems[i].header)i++;
+  return i;
+}
+
 function openEditModal(mode,idx){
   editModalMode=mode;
   editModalIdx=(idx===undefined?null:idx);
@@ -1348,6 +1391,7 @@ function openEditModal(mode,idx){
   }
   emText.placeholder=isHeader?'Header name...':'Habit name...';
   emText.style.height='';
+  fillPlace(mode);
   updateEditCount();
   emOverlay.classList.add('show');
   sizeEditModal();
@@ -1383,7 +1427,7 @@ document.getElementById('edit-done').addEventListener('click',()=>{
     editItems[editModalIdx].name=name; // same id: a rename, not a new habit
   }else{
     if(editItems.length>=MAX_ITEMS){showToast('Max '+MAX_ITEMS+' rows');closeEditModal();return;}
-    editItems.push({id:newId(),name:name,header:editModalMode==='add-header',color:'none'});
+    editItems.splice(placeIndex(emPlace.value),0,{id:newId(),name:name,header:editModalMode==='add-header',color:'none'});
   }
   closeEditModal();
   commitHabits();
@@ -1399,7 +1443,9 @@ if(window.visualViewport){
 window.addEventListener('resize',sizeEditModal);
 
 document.getElementById('add-habit-btn').addEventListener('click',()=>openEditModal('add-habit'));
+document.getElementById('add-habit-btn-2').addEventListener('click',()=>openEditModal('add-habit'));
 document.getElementById('add-header-btn').addEventListener('click',()=>openEditModal('add-header'));
+document.getElementById('add-header-btn-2').addEventListener('click',()=>openEditModal('add-header'));
 
 document.getElementById('clear-list-btn').addEventListener('click',()=>{
   if(editItems.length===0){showToast('List is already empty');return;}

@@ -140,14 +140,45 @@ html, body {
 .sq.m-f { background: var(--accent); border-color: var(--accent); color: #fff; }
 .sq.m-na { background: #4a5060; border-color: #4a5060; color: var(--text); }
 
-/* Headers are labels. They carry no score and take no marks. */
+/* Headers are labels. They carry no score and take no marks of their own;
+   holding one marks every habit under it. */
 .section-header {
   font-family: var(--mono); font-size: 15px; font-weight: 700;
   letter-spacing: 0.5px; color: var(--text);
   padding-bottom: 6px; margin: 22px 0 10px;
   border-bottom: 1px solid rgba(255,255,255,0.18);
+  position: relative; cursor: pointer; touch-action: manipulation;
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
 }
 .section-header:first-child { margin-top: 0; }
+.group-backdrop { position: fixed; inset: 0; z-index: 90; cursor: default; }
+.group-popup {
+  position: absolute; top: 100%; left: 0; right: 0; margin-top: 6px; z-index: 95;
+  display: flex; gap: 6px; padding: 8px; background: var(--surface2);
+  border: 1px solid rgba(255,255,255,0.1); border-radius: 10px;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+}
+.group-popup button {
+  flex: 1 1 auto; height: 44px; padding: 0 4px; border: none; border-radius: 8px;
+  font-family: var(--mono); font-size: 12px; font-weight: 700; cursor: pointer;
+}
+.group-popup .g-s { background: var(--green); color: var(--bg); }
+.group-popup .g-f { background: var(--accent); color: #fff; }
+.group-popup .g-na { background: #4a5060; color: var(--text); }
+.group-popup .g-a { background: var(--purple); color: var(--bg); }
+.group-popup .g-clear { background: var(--bg); color: var(--text); }
+.undo-bar {
+  position: fixed; bottom: calc(80px + env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%);
+  display: none; align-items: center; gap: 6px; max-width: 90%; z-index: 150;
+  background: var(--surface2); color: var(--text); border-radius: 22px;
+  padding-left: 18px; font-size: 13px; white-space: nowrap;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.4);
+}
+.undo-bar.show { display: flex; }
+.undo-bar button {
+  height: 44px; padding: 0 18px; border: none; background: none; color: var(--green);
+  font-family: var(--sans); font-size: 14px; font-weight: 700; cursor: pointer;
+}
 
 /* ---- HEADER COLOR PICKER ---- */
 .color-dot {
@@ -432,7 +463,8 @@ input[type="date"] { -webkit-appearance: none; }
       <li><strong>Pull in current habits</strong> copies your habit list onto that day as it is right now. After that, changes on the Habits tab never touch that day.</li>
       <li>You can change marks on any day that has habits, any time.</li>
       <li><strong>Squares view</strong> (Settings): tap a square to cycle blank &rarr; green (S) &rarr; red (F) &rarr; grey (n/a) &rarr; purple (allowance) &rarr; blank. Hold a square to see its full name.</li>
-      <li><strong>Purple = allowance:</strong> you didn't quite hit it, but for a valid reason, so it counts as a success, exactly like green. Set it in Squares view; in the list view it shows as a purple S.</li>
+      <li><strong>Hold a header</strong> to mark everything under it at once. This replaces any marks already there; <strong>Undo</strong> shows for a few seconds after.</li>
+      <li><strong>Purple = allowance:</strong> you didn't quite hit it, but for a valid reason, so it counts as a success, exactly like green. Set it in Squares view, or for a whole group by holding its header; in the list view it shows as a purple S.</li>
       <li><strong>Re-pull</strong> updates the day to your current list. Habits still on the list keep their marks, even if renamed or moved. Deleted habits drop off, marks included. <strong>Clear day</strong> removes its habits and marks.</li>
       <li><strong>This day only</strong>, in the Notes box, holds a note for that one day. Tap it to edit it; delete the text to remove it. Re-pull and Clear day leave it alone.</li>
     </ul>
@@ -564,6 +596,7 @@ input[type="date"] { -webkit-appearance: none; }
 </div>
 
 <div class="toast" id="toast"></div>
+<div class="undo-bar" id="undo-bar"><span id="undo-msg"></span><button id="undo-btn">Undo</button></div>
 
 <script>
 const MAX_ITEMS = 60;
@@ -823,6 +856,7 @@ function getScoreCSSColor(pct){const c=getScoreColor(pct);return c==='good'?'var
 // TABS
 // ============================================================
 function activateTab(tab){
+  hideUndo();
   catchUpToToday();
   document.querySelectorAll('.tab-btn').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));
   document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
@@ -845,6 +879,7 @@ function goToDate(dateStr){
 }
 
 function renderDay(){
+  hideUndo();
   const isToday=currentDate===todayStr();
   const label=document.getElementById('date-label');
   label.textContent=isToday?'Today — '+formatDate(currentDate):formatDate(currentDate);
@@ -903,12 +938,7 @@ function renderDay(){
   }else{
     items.forEach(h=>{
       if(h.header){
-        const div=document.createElement('div');
-        div.className='section-header';
-        div.textContent=h.name;
-        div.style.color=colorHex(h.color);
-        div.style.borderBottomColor=ruleColor(h.color);
-        listEl.appendChild(div);
+        listEl.appendChild(dayHeader(h,items));
         return;
       }
       const mark=marks[h.id];
@@ -948,17 +978,103 @@ function renderDay(){
   renderDayNotes();
 }
 
+// A header on the day view, in either layout. Hold ~0.5s = mark its whole group.
+function dayHeader(h,items){
+  const div=document.createElement('div');
+  div.className='section-header';
+  div.textContent=h.name;
+  div.style.color=colorHex(h.color);
+  div.style.borderBottomColor=ruleColor(h.color);
+  const ids=groupIds(items,h.id);
+  if(ids.length)attachHeaderHold(div,ids);
+  return div;
+}
+
+// Habits under a header: everything down to the next header.
+function groupIds(items,headerId){
+  const ids=[];
+  for(let i=items.findIndex(h=>h.id===headerId)+1;i<items.length&&!items[i].header;i++)ids.push(items[i].id);
+  return ids;
+}
+
+// Moving cancels the hold (scrolling).
+function attachHeaderHold(el,ids){
+  let timer=null,x0=0,y0=0;
+  const cancel=()=>clearTimeout(timer);
+  el.addEventListener('pointerdown',e=>{
+    cancel();x0=e.clientX;y0=e.clientY;
+    timer=setTimeout(()=>openGroupPopup(el,ids),500);
+  });
+  el.addEventListener('pointermove',e=>{
+    if(Math.abs(e.clientX-x0)>10||Math.abs(e.clientY-y0)>10)cancel();
+  });
+  ['pointerup','pointercancel','pointerleave'].forEach(t=>el.addEventListener(t,cancel));
+  el.addEventListener('contextmenu',e=>e.preventDefault());
+}
+
+const GROUP_CHOICES=[['s','S'],['f','F'],['na','n/a'],['a','Allowance'],['clear','Clear']];
+function openGroupPopup(el,ids){
+  if(!el.isConnected||document.querySelector('.group-popup'))return;
+  const date=currentDate;
+  const back=document.createElement('div');
+  back.className='group-backdrop';
+  const pop=document.createElement('div');
+  pop.className='group-popup';
+  const close=()=>{back.remove();pop.remove();};
+  // Letting go of the hold must not count as a tap, so a click only counts
+  // if its press also began on the popup or backdrop.
+  let pressed=false;
+  [back,pop].forEach(n=>n.addEventListener('pointerdown',e=>{pressed=true;e.stopPropagation();}));
+  back.addEventListener('click',()=>{if(pressed)close();});
+  GROUP_CHOICES.forEach(([mark,label])=>{
+    const b=document.createElement('button');
+    b.className='g-'+mark;
+    b.textContent=label;
+    b.addEventListener('click',()=>{
+      if(!pressed)return;
+      close();
+      markGroup(date,ids,mark==='clear'?null:mark);
+    });
+    pop.appendChild(b);
+  });
+  el.append(back,pop);
+  pop.scrollIntoView({block:'nearest'});
+}
+
+// Set every habit in a group to one mark (null = blank), replacing what's there.
+function markGroup(date,ids,mark){
+  const day=store.days[date];
+  if(!day)return;
+  const before=Object.assign({},day.marks);
+  ids.forEach(id=>{if(mark)day.marks[id]=mark;else delete day.marks[id];});
+  saveStore();renderDay();
+  showUndo(ids.length+' habit'+(ids.length!==1?'s':'')+(mark?' marked':' cleared'),()=>{
+    day.marks=before;
+    saveStore();renderDay();
+  });
+}
+
+// Undo lasts a few seconds, and goes as soon as anything else changes the day.
+let undoTimer=null,undoFn=null;
+function hideUndo(){
+  clearTimeout(undoTimer);undoFn=null;
+  document.getElementById('undo-bar').classList.remove('show');
+}
+function showUndo(msg,fn){
+  hideUndo();
+  undoFn=fn;
+  document.getElementById('undo-msg').textContent=msg;
+  document.getElementById('undo-bar').classList.add('show');
+  undoTimer=setTimeout(hideUndo,6000);
+}
+document.getElementById('undo-btn').addEventListener('click',()=>{const fn=undoFn;hideUndo();if(fn)fn();});
+
 // Squares: headers become coloured labels; habits under each are a 4-wide grid.
 function renderSquares(listEl,items,marks){
   let grid=null;
   items.forEach(h=>{
     if(h.header){
-      const div=document.createElement('div');
-      div.className='section-header';
-      div.textContent=h.name;
-      div.style.color=colorHex(h.color);
-      div.style.borderBottomColor=ruleColor(h.color);
-      listEl.appendChild(div);
+      listEl.appendChild(dayHeader(h,items));
       grid=null;
       return;
     }
